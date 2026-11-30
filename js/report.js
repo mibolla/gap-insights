@@ -1,9 +1,9 @@
 // Gemeindebericht: options dialog and assembly of a self-contained HTML report (inline CSS + SVG, no scripts needed).
-import { S, region, detail, fmtInt, fmt, setPrefs, prefs, wappen, groupMembers, groupLabelFor, shortName } from './store.js?v=20261130160927';
-import { loadProg, roundProg } from './prog.js?v=20261130160927';
-import { esc, toast } from './ui.js?v=20261130160927';
-import * as story from './report_story.js?v=20261130160927';
-import { locatorKanton, locatorCH } from './report_svg.js?v=20261130160927';
+import { S, region, detail, fmtInt, fmt, setPrefs, prefs, wappen, groupMembers, groupLabelFor, shortName } from './store.js?v=20261130161240';
+import { loadProg, roundProg } from './prog.js?v=20261130161240';
+import { esc, toast } from './ui.js?v=20261130161240';
+import * as story from './report_story.js?v=20261130161240';
+import { locatorKanton, locatorCH } from './report_svg.js?v=20261130161240';
 
 const FN = { blick: story.blick, bevoelkerung: story.bevoelkerung, entwicklung: story.entwicklung, wohnen: story.wohnen,
   versorgung: story.versorgung, ausblick: story.ausblick, vergleich: story.vergleich, planung: story.planung };
@@ -32,10 +32,10 @@ const fill = (s, ctx) => {
   for (const k of ['in_name', 'art', 'vers_hint', 'disk', 'pool_one', 'grp_txt']) t = t.replaceAll(`{${k}}`, (k === 'grp_txt' ? ctx.grpTxt : L[k]) ?? '');
   return t.replaceAll('{name}', ctx.name);
 };
-const HSLU = 'https://www.hslu.ch/de-ch/gesundheit/';
+export const HSLU = 'https://www.hslu.ch/de-ch/gesundheit/';
 let LOGO = null;
 /** HSLU logo as data URI, so the downloaded report stays a single file */
-function logoDataUrl() {
+export function logoDataUrl() {
   if (!LOGO) {
     LOGO = fetch(`img/hslu.png${V}`).then((x) => x.blob()).then((b) => new Promise((res) => {
       const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b);
@@ -44,9 +44,9 @@ function logoDataUrl() {
   return LOGO;
 }
 /** Wappen of the Gemeinde as data URI (null if missing) */
-const wappenDataUrl = (id) => { const u = wappen(id); return !u ? Promise.resolve(null) : fetch(u).then((x) => (x.ok ? x.blob() : null))
+export const wappenDataUrl = (id) => { const u = wappen(id); return !u ? Promise.resolve(null) : fetch(u).then((x) => (x.ok ? x.blob() : null))
   .then((b) => b && new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); })).catch(() => null); };
-const appBase = () => `${location.origin}${location.pathname}`;
+export const appBase = () => `${location.origin}${location.pathname}`;
 
 // ------------------------------------------------------------------ dialog
 export function openReportDialog(id) {
@@ -130,6 +130,32 @@ export function openReportDialog(id) {
 export const fileName = (r, o) => `GAP-Insights_Bericht_${levelTexts(r).name.replace(/[^\p{L}\p{N}]+/gu, '-')}_${o.j}_${o.level}.html`;
 
 // ------------------------------------------------------------------ assembly
+/** scroll spy of the table of contents (shared with the Kennzahlen file) */
+export const TOC_JS = `/* highlight the chapter in view in the table of contents */
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+  var secs = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  var bar = document.querySelector('.bar'); var cur = -1; var ticking = false;
+  function update() {
+    ticking = false;
+    var line = (bar ? bar.getBoundingClientRect().bottom : 0) + 40, k = -1;
+    secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= line) k = i; });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) k = secs.length - 1;
+    if (k === cur) return; cur = k;
+    links.forEach(function (a, i) { a.classList.toggle('on', i === k); if (i === k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    var toc = document.querySelector('.toc'), on = links[k];   // keep the active entry visible inside the contents list
+    if (toc && on && toc.scrollHeight > toc.clientHeight) {
+      var tr = toc.getBoundingClientRect(), ar = on.getBoundingClientRect();
+      if (ar.top < tr.top + 30 || ar.bottom > tr.bottom - 30) toc.scrollTop += (ar.top + ar.height / 2) - (tr.top + tr.height / 2);
+    }
+  }
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  update();
+})();
+`;
+
 export async function buildReport(id, { level = 'kompakt', j = S.meta.prog.default_year, v = S.meta.prog.default_variant, chapters = null, base = null, mode = null } = {}) {
   const r = region(id); const R = S.meta.report; const full = level === 'ausfuehrlich'; const L = levelTexts(r);
   if (!reportModes(r).includes(mode)) mode = reportModes(r)[0];
@@ -197,29 +223,6 @@ export async function buildReport(id, { level = 'kompakt', j = S.meta.prog.defau
 <footer class="foot"><a class="org-small" href="${HSLU}" title="Hochschule Luzern – Gesundheit"><img src="${logo}" alt="HSLU Hochschule Luzern" width="118" height="18"></a><p>GAP-Insights · Hochschule Luzern – Gesundheit · ${L.art} für ${esc(L.name)}${r.e === 'KT' ? '' : ` (${esc(r.kt)})`}, erstellt am ${esc(today)}. Daten: BFS, BAG, swisstopo. Prognosen: BFS-Szenarien 2025, regionalisiert durch die HSLU.</p>
 <p><a href="${esc(link)}">${esc(link)}</a></p></footer>
 <script>
-/* highlight the chapter in view in the table of contents */
-(function () {
-  var links = [].slice.call(document.querySelectorAll('.toc a[href^="#"]'));
-  var secs = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
-  var bar = document.querySelector('.bar'); var cur = -1; var ticking = false;
-  function update() {
-    ticking = false;
-    var line = (bar ? bar.getBoundingClientRect().bottom : 0) + 40, k = -1;
-    secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= line) k = i; });
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) k = secs.length - 1;
-    if (k === cur) return; cur = k;
-    links.forEach(function (a, i) { a.classList.toggle('on', i === k); if (i === k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-    var toc = document.querySelector('.toc'), on = links[k];   // keep the active entry visible inside the contents list
-    if (toc && on && toc.scrollHeight > toc.clientHeight) {
-      var tr = toc.getBoundingClientRect(), ar = on.getBoundingClientRect();
-      if (ar.top < tr.top + 30 || ar.bottom > tr.bottom - 30) toc.scrollTop += (ar.top + ar.height / 2) - (tr.top + tr.height / 2);
-    }
-  }
-  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
-  update();
-})();
-</script>
+${TOC_JS}</script>
 </body></html>`;
 }

@@ -3,9 +3,9 @@
 //   wolke     «Gedankenwolke»  a floating word cloud: each story is a cluster of its key words
 //   nostalgie «Nostalgie»      a vintage stamp album: each story is a postage stamp on yellowed paper
 // Hover highlights a story, click opens it (onPick). Returns a stop function.
-import { S } from './store.js?v=20261130160927';
-import { reduced } from './map.js?v=20261130160927';
-import { esc } from './ui.js?v=20261130160927';
+import { S } from './store.js?v=20261130161240';
+import { reduced } from './map.js?v=20261130161240';
+import { esc } from './ui.js?v=20261130161240';
 
 export const HUB_GROUPS = { pop: ['Älterwerden', '#8e7cc3'], heim: ['Pflegeheime', '#3b82c4'], home: ['Pflege zu Hause', '#2a9d8f'], spital: ['Spitäler', '#e8833a'] };
 export const HUB_MODES = {
@@ -73,7 +73,18 @@ function preview(el, chapters, sel) {
   nodes.forEach((n) => { n.addEventListener('pointerenter', () => show(n)); n.addEventListener('pointerleave', hide);
     n.addEventListener('focus', () => show(n)); n.addEventListener('blur', hide); });
   window.addEventListener('scroll', hide, { passive: true });
-  return () => { tip.remove(); window.removeEventListener('scroll', hide); };
+  // moving bubbles/stamps can slip away under a resting pointer without a pointerleave: hide whenever the pointer is
+  // anywhere that is not a story bubble, or leaves the stage / the window
+  const away = (ev) => { if (!tip.hidden && !(ev.target instanceof Element && ev.target.closest(sel) && el.contains(ev.target))) hide(); };
+  document.addEventListener('pointermove', away, { passive: true });
+  document.addEventListener('pointerdown', away, { passive: true });
+  el.addEventListener('pointerleave', hide);
+  document.documentElement.addEventListener('pointerleave', hide);
+  window.addEventListener('blur', hide);
+  const gone = new MutationObserver(() => { if (!el.isConnected) { hide(); } });
+  gone.observe(document.body, { childList: true, subtree: true });
+  return () => { tip.remove(); window.removeEventListener('scroll', hide); document.removeEventListener('pointermove', away);
+    document.removeEventListener('pointerdown', away); document.documentElement.removeEventListener('pointerleave', hide); window.removeEventListener('blur', hide); gone.disconnect(); };
 }
 
 // ------------------------------------------------------------------------------------------ Lebensweg
