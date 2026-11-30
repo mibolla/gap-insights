@@ -1,5 +1,5 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, dataUrl, regionLabel, wappen } from './store.js?v=20261125233840';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, dataUrl, regionLabel, wappen } from './store.js?v=20261130151328';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -7,14 +7,14 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261125233840';
-import { omnibox } from './search.js?v=20261125233840';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261125233840';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261125233840';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261125233840';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261125233840';
-import { esc, main } from './ui.js?v=20261125233840';
-import { loadProg, pval, roundProg } from './prog.js?v=20261125233840';
+import { createMap, legendHTML, reduced } from './map.js?v=20261130151328';
+import { omnibox } from './search.js?v=20261130151328';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261130151328';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261130151328';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261130151328';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261130151328';
+import { esc, main } from './ui.js?v=20261130151328';
+import { loadProg, pval, roundProg } from './prog.js?v=20261130151328';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
@@ -38,7 +38,8 @@ function colourBy(map, indId, level = 'gde', setTip = null) {
   return legendHTML(br, (x) => fmt(x, i) + (i.unit === '%' ? ' %' : ''), i.short);
 }
 
-export function render() {
+export function render(page = 'home', storyArg = null) {   // page: 'home' (hero, entry, sources) or 'stories'
+  // exported story file (window.GAP_EXPORT): 'basis' = one card per story, 'experte' = every step with all details
   teardown();
   const M = S.meta; const [y0, y1] = M.pop_jahre || M.alter_jahre;   // used for the STATPOP chapter only
   const ch = (k) => val(k, 'CH');
@@ -120,7 +121,35 @@ export function render() {
       thema: 'alter', q: 'zukunft80', cap: 'Zunahme der Menschen ab 80 bis 2040, BFS mittel (in %)' },
   ];
 
-  main().innerHTML = `
+  const EXP = window.GAP_EXPORT || null;
+  if (EXP && EXP.level === 'basis') chapters.forEach((c) => { delete c.steps; });   // Basis: the first card of every story only
+  const expBtns = EXP ? '' : `<div class="story-export"><span class="small muted">Als HTML exportieren:</span>
+      <a class="btn small" href="stories/GAP-Insights_Stories_Basis.html" download title="Eine Karte pro Story">Basis</a>
+      <a class="btn small" href="stories/GAP-Insights_Stories_Experte.html" download title="Alle Schritte mit Details, Tabellen und Rennen">Experte</a></div>`;
+  const storySec = `  <section class="story wrap" id="story" aria-labelledby="storyTitle">
+    <div class="story-head"><div><span class="eyebrow">Was die Daten zeigen</span><h2 id="storyTitle">${['Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun', 'Zehn', 'Elf'][chapters.length - 3] || chapters.length} Blicke auf das Älterwerden in der Schweiz</h2></div>
+      ${EXP ? '' : '<a class="btn small" href="#/">Zur Startseite →</a>'}</div>${expBtns}
+    <div class="story-grid">
+      <div class="story-cards">${chapters.map((c, k) => `
+        <article class="story-card${k === 0 ? ' active' : ''}${c.steps ? ' has-steps' : ''}" data-k="${k}" data-s="0"${c.id ? ` data-ch="${c.id}"` : ''}>
+          <span class="n">Story ${k + 1} von ${chapters.length}${c.steps ? ` · Schritt 1 von ${c.steps.length + 1}` : ''}</span><h3>${c.title}</h3>
+          <span class="big num">${c.big}</span><p>${c.text}</p>${c.extra || ''}
+          ${c.steps ? `<p class="scrollhint" aria-hidden="true"><span>↓</span> Weiter scrollen – diese Story hat ${c.steps.length + 1} Schritte</p>` : ''}
+          <span class="src">Quelle: ${c.src}</span>
+          <div class="exits"${EXP ? ' style="display:none"' : ''}>${c.thema ? `<a class="btn small" href="#/thema/${c.thema}">Thema ${esc(S.sub.get(c.thema).label)}</a><a class="btn small" href="#/frage/${c.q}">${esc(S.q.get(c.q).text)}</a>
+          <button class="btn small primary" type="button" data-us="${c.q}">Und bei uns?</button>` : `<a class="btn small" href="${c.ext}" target="_blank" rel="noopener">${esc(c.extLabel)} ↗</a>`}</div>
+        </article>${(c.steps || []).map((st, i) => `
+        <article class="story-card step" data-k="${k}" data-s="${i + 1}">
+          <span class="n">Story ${k + 1} · Schritt ${i + 2} von ${c.steps.length + 1}</span><h3>${st.title}</h3><p>${st.text}</p>${st.extra || ''}
+          ${i < c.steps.length - 1 ? '<p class="scrollhint" aria-hidden="true"><span>↓</span> Weiter scrollen</p>' : '<p class="small muted">Ende der Story – weiter mit der nächsten Story.</p>'}
+        </article>`).join('')}`).join('')}
+      </div>
+      <div class="story-map"><div class="story-dots" aria-hidden="true">${chapters.map((_, k) => `<span class="${k === 0 ? 'on' : ''}"></span>`).join('')}</div>
+        <p class="cap" id="storyCap">${chapters[0].cap}</p><div id="storyMap"></div><div id="storyLegend" class="small"></div></div>
+    </div>
+  </section>`;
+  if (page === 'stories') main().innerHTML = `<div class="stories-page">${storySec}</div>`;
+  else main().innerHTML = `
   <section class="hero wrap" aria-labelledby="heroTitle">
     <div class="hero-grid">
       <div class="hero-left">
@@ -145,30 +174,7 @@ export function render() {
         <div id="heroLegend" class="small"></div>
       </div>
     </div>
-    <div class="srcstrip"><span>Daten: BFS · BAG · swisstopo · Bevölkerung ${M.pop_jahr || M.jahr}, Pflege ${M.jahr} · <a href="#sources">Datengrundlage</a></span><a class="scrollcue" href="#story">↓ Entdecken, was die Daten zeigen</a></div>
-  </section>
-
-  <section class="story wrap" id="story" aria-labelledby="storyTitle">
-    <div class="story-head"><div><span class="eyebrow">Was die Daten zeigen</span><h2 id="storyTitle">${['Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun', 'Zehn', 'Elf'][chapters.length - 3] || chapters.length} Blicke auf das Älterwerden in der Schweiz</h2></div>
-      <a class="btn small" href="#choice">Story überspringen →</a></div>
-    <div class="story-grid">
-      <div class="story-cards">${chapters.map((c, k) => `
-        <article class="story-card${k === 0 ? ' active' : ''}${c.steps ? ' has-steps' : ''}" data-k="${k}" data-s="0"${c.id ? ` data-ch="${c.id}"` : ''}>
-          <span class="n">Story ${k + 1} von ${chapters.length}${c.steps ? ` · Schritt 1 von ${c.steps.length + 1}` : ''}</span><h3>${c.title}</h3>
-          <span class="big num">${c.big}</span><p>${c.text}</p>${c.extra || ''}
-          ${c.steps ? `<p class="scrollhint" aria-hidden="true"><span>↓</span> Weiter scrollen – diese Story hat ${c.steps.length + 1} Schritte</p>` : ''}
-          <span class="src">Quelle: ${c.src}</span>
-          <div class="exits">${c.thema ? `<a class="btn small" href="#/thema/${c.thema}">Thema ${esc(S.sub.get(c.thema).label)}</a><a class="btn small" href="#/frage/${c.q}">${esc(S.q.get(c.q).text)}</a>
-          <button class="btn small primary" type="button" data-us="${c.q}">Und bei uns?</button>` : `<a class="btn small" href="${c.ext}" target="_blank" rel="noopener">${esc(c.extLabel)} ↗</a>`}</div>
-        </article>${(c.steps || []).map((st, i) => `
-        <article class="story-card step" data-k="${k}" data-s="${i + 1}">
-          <span class="n">Story ${k + 1} · Schritt ${i + 2} von ${c.steps.length + 1}</span><h3>${st.title}</h3><p>${st.text}</p>${st.extra || ''}
-          ${i < c.steps.length - 1 ? '<p class="scrollhint" aria-hidden="true"><span>↓</span> Weiter scrollen</p>' : '<p class="small muted">Ende der Story – weiter mit der nächsten Story.</p>'}
-        </article>`).join('')}`).join('')}
-      </div>
-      <div class="story-map"><div class="story-dots" aria-hidden="true">${chapters.map((_, k) => `<span class="${k === 0 ? 'on' : ''}"></span>`).join('')}</div>
-        <p class="cap" id="storyCap">${chapters[0].cap}</p><div id="storyMap"></div><div id="storyLegend" class="small"></div></div>
-    </div>
+    <div class="srcstrip"><span>Daten: BFS · BAG · swisstopo · Bevölkerung ${M.pop_jahr || M.jahr}, Pflege ${M.jahr} · <a href="#sources">Datengrundlage</a></span><a class="scrollcue" href="#choice">↓ Wie möchten Sie einsteigen?</a></div>
   </section>
 
   <section class="choice wrap" id="choice" aria-labelledby="choiceTitle">
@@ -188,6 +194,7 @@ export function render() {
     <p class="small muted" style="margin-top:12px">Alle Daten sind öffentlich (Open Government Data) und werden für alle Gemeinden gleich aufbereitet. <a href="#/daten">Methodik und Hinweise →</a></p>
   </section>`;
 
+  if (page === 'home') {
   // ---- search with optional pending question ("Und bei uns?")
   let pendingQ = null;
   const pend = document.getElementById('pending');
@@ -307,10 +314,12 @@ export function render() {
   box.addEventListener('focusin', () => { paused = true; }); box.addEventListener('focusout', () => { paused = false; });
   if (!reduced()) { const t = setInterval(() => { if (!paused && !ageRun && !staffRun && !dayRun && !document.hidden) show(fi + 1); }, 7000); cleanup.push(() => clearInterval(t)); }
 
+  }
+  if (page !== 'stories') return;
   // ---- scroll story: sticky map recoloured per chapter
   let storyTip = null;                                    // tooltip of the active chapter (shows its indicator)
   let dead = false; cleanup.push(() => { dead = true; });  // stops chapter animations when leaving the page
-  const smap = createMap(document.getElementById('storyMap'), { onClick: (id) => { location.hash = `#/gemeinde/${toLevel(id)}`; },
+  const smap = createMap(document.getElementById('storyMap'), { onClick: (id) => { if (!EXP) location.hash = `#/gemeinde/${toLevel(id)}`; },
     tip: (id) => (storyTip ? storyTip(id) : '') });
   const sLeg = document.getElementById('storyLegend'); const sCap = document.getElementById('storyCap');
   const dots = main().querySelectorAll('.story-dots span'); const cards = main().querySelectorAll('.story-card');
@@ -335,6 +344,10 @@ export function render() {
   };
   const io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) onCard(e.target); }), { rootMargin: '-45% 0px -45% 0px' });
   cards.forEach((c) => io.observe(c)); cleanup.push(() => io.disconnect());
+  main().querySelectorAll('[data-us]').forEach((b) => b.addEventListener('click', () => { location.hash = `#/frage/${b.dataset.us}`; }));
+  const k0 = +storyArg - 1;
+  if (k0 > 0) setTimeout(() => main().querySelector(`.story-card[data-k="${k0}"]`)?.scrollIntoView({ block: 'center', behavior: 'auto' }), 300);   // after the router's own scroll
+  else window.scrollTo(0, 0);
 }
 
 async function mapCard(container, id, pt, pendingQ) {

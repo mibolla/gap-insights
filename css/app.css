@@ -957,3 +957,7 @@ details.how p { margin-top: 6px; }
 .al-ov .tk { font-size: 16px; } .al-ov .axl { font-size: 16px; }
 /* lean map tooltips everywhere: narrow, wrapped, small */
 .map-tip { white-space: normal; max-width: 230px; font-size: .78rem; line-height: 1.35; padding: 5px 9px; }
+
+/* Stories as their own page (#/stories) and the teaser on the start page */
+.stories-page { padding-top: 18px; }
+.story-export { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -4px 0 14px; }

@@ -1,12 +1,12 @@
 // Boot, router and top bar.
-import { S, loadAll, isPro, setMode, applyMode } from './store.js?v=20261125233840';
-import { chartTheme } from './cards.js?v=20261125233840';
-import * as landing from './landing.js?v=20261125233840';
-import * as gemeinde from './gemeinde.js?v=20261125233840';
-import * as frage from './frage.js?v=20261125233840';
-import * as pages from './pages.js?v=20261125233840';
-import { omnibox } from './search.js?v=20261125233840';
-import { main } from './ui.js?v=20261125233840';
+import { S, loadAll, isPro, setMode, applyMode } from './store.js?v=20261130151328';
+import { chartTheme } from './cards.js?v=20261130151328';
+import * as landing from './landing.js?v=20261130151328';
+import * as gemeinde from './gemeinde.js?v=20261130151328';
+import * as frage from './frage.js?v=20261130151328';
+import * as pages from './pages.js?v=20261130151328';
+import { omnibox } from './search.js?v=20261130151328';
+import { main } from './ui.js?v=20261130151328';
 
 /** Basis | Experte switch in the top bar: theme, chart colours, then the current view is drawn again */
 function wireMode() {
@@ -33,6 +33,7 @@ async function route() {
     else if (p0 === 'frage') frage.render(p1, p2);
     else if (p0 === 'thema') pages.thema(p1);
     else if (p0 === 'themen') pages.themen();
+    else if (p0 === 'stories') landing.render('stories', p1);
     else if (p0 === 'favoriten' || p0 === 'mappe') pages.mappePage();   // old links #/mappe keep working
     else if (p0 === 'daten') pages.daten(p1);
     else if (['story', 'choice', 'sources', 'heroTitle'].includes(p0)) { /* in-page anchor on the landing page */ return; }
@@ -49,6 +50,7 @@ async function route() {
 function titleFor(p0, p1) {
   if (p0 === 'gemeinde' && S.byId.get(p1)) return `${S.byId.get(p1).n} · GAP-Insights`;
   if (p0 === 'frage' && S.q.get(p1)) return `${S.q.get(p1).text} · GAP-Insights`;
+  if (p0 === 'stories') return 'Stories · GAP-Insights';
   return 'GAP-Insights';
 }
 
