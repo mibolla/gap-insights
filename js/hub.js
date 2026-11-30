@@ -3,9 +3,9 @@
 //   wolke     «Gedankenwolke»  a floating word cloud: each story is a cluster of its key words
 //   nostalgie «Nostalgie»      a vintage stamp album: each story is a postage stamp on yellowed paper
 // Hover highlights a story, click opens it (onPick). Returns a stop function.
-import { S } from './store.js?v=20261130154011';
-import { reduced } from './map.js?v=20261130154011';
-import { esc } from './ui.js?v=20261130154011';
+import { S } from './store.js?v=20261130155236';
+import { reduced } from './map.js?v=20261130155236';
+import { esc } from './ui.js?v=20261130155236';
 
 export const HUB_GROUPS = { pop: ['Älterwerden', '#8e7cc3'], heim: ['Pflegeheime', '#3b82c4'], home: ['Pflege zu Hause', '#2a9d8f'], spital: ['Spitäler', '#e8833a'] };
 export const HUB_MODES = {
@@ -42,9 +42,38 @@ const pickable = (root, sel, onPick) => root.querySelectorAll(sel).forEach((b) =
 
 export function storyHub(el, chapters, onPick, opts = {}) {
   const mode = opts.mode || 'weg';
-  if (mode === 'wolke') return cloud(el, chapters, onPick);
-  if (mode === 'nostalgie') return album(el, chapters, onPick);
-  return path(el, chapters, onPick, !!opts.compact);
+  const stop = mode === 'wolke' ? cloud(el, chapters, onPick) : mode === 'nostalgie' ? album(el, chapters, onPick)
+    : path(el, chapters, onPick, !!opts.compact);
+  const unPreview = preview(el, chapters, mode === 'wolke' ? '.wd' : mode === 'nostalgie' ? '.stamp' : '.hub-b');
+  return () => { stop(); unPreview(); };
+}
+
+/** hover / focus on a story element: a small preview card next to it (fixed position, never clipped by the stage) */
+function preview(el, chapters, sel) {
+  const tip = document.createElement('div'); tip.className = 'hub-tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip');
+  document.body.appendChild(tip);
+  const teaser = (c) => { const t = plain(c.text).replace(/\s+/g, ' '); const cut = t.length > 170 ? `${t.slice(0, 170).replace(/\s\S*$/, '')} …` : t;
+    return /^[a-zäöü]/.test(cut) && bigOf(c) ? `${bigOf(c)} ${cut}` : cut; };
+  const show = (node) => {
+    const k = +node.dataset.k, c = chapters[k]; if (!c) return;
+    const g = groupOf(c), [gl, col] = HUB_GROUPS[g], big = bigOf(c);
+    tip.style.setProperty('--c', col);
+    tip.innerHTML = `<div class="ht-top"><span class="ht-n">Story ${k + 1}</span><span class="ht-g">${esc(gl)}</span></div>
+      <b class="ht-t">${esc(c.title)}</b>${big && !teaser(c).startsWith(big) ? `<span class="ht-big num">${esc(big)}</span>` : ''}
+      <p>${esc(teaser(c))}</p><div class="ht-foot"><span>${c.steps ? `${c.steps.length + 1} Schritte` : '1 Ansicht'} · animiert</span><span class="ht-go">Klicken, um die Story zu öffnen →</span></div>`;
+    tip.hidden = false;
+    const r = node.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
+    let x = r.right + m, y = r.top + r.height / 2 - h / 2;
+    if (x + w > window.innerWidth - 8) x = r.left - w - m;                 // no room right: left of the bubble
+    if (x < 8) { x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)); y = r.bottom + m; if (y + h > window.innerHeight - 8) y = r.top - h - m; }
+    tip.style.left = `${Math.round(x)}px`; tip.style.top = `${Math.round(Math.max(8, Math.min(window.innerHeight - h - 8, y)))}px`;
+  };
+  const hide = () => { tip.hidden = true; };
+  const nodes = [...el.querySelectorAll(sel)];
+  nodes.forEach((n) => { n.addEventListener('pointerenter', () => show(n)); n.addEventListener('pointerleave', hide);
+    n.addEventListener('focus', () => show(n)); n.addEventListener('blur', hide); });
+  window.addEventListener('scroll', hide, { passive: true });
+  return () => { tip.remove(); window.removeEventListener('scroll', hide); };
 }
 
 // ------------------------------------------------------------------------------------------ Lebensweg
@@ -72,7 +101,7 @@ function path(el, chapters, onPick, C) {
   const svg = el.querySelector('svg'), paths = svg.querySelectorAll('.hub-path'), bs = [...svg.querySelectorAll('.hub-b')], comet = svg.querySelector('.hub-comet');
   pickable(svg, '.hub-b', onPick);
   const line = d3.line().curve(d3.curveCatmullRom.alpha(0.6));
-  let run = true;
+  let run = true, litK = -1;
   const sim = d3.forceSimulation(nodes).alphaDecay(0.01).velocityDecay(0.25)
     .force('x', d3.forceX((d) => d.tx).strength(0.14)).force('y', d3.forceY((d) => d.ty).strength(0.14))
     .force('c', d3.forceCollide((d) => d.r + 6).strength(0.7))
@@ -90,7 +119,7 @@ function path(el, chapters, onPick, C) {
       // a light travels along the path; the story it passes lights up
       const p = paths[0], L = p.getTotalLength ? p.getTotalLength() : 0;
       if (L) { const u = (t * 0.05) % 1, pt = p.getPointAtLength(u * L); comet.setAttribute('cx', pt.x.toFixed(1)); comet.setAttribute('cy', pt.y.toFixed(1));
-        const k = Math.round(u * (n - 1)); bs.forEach((b, i) => b.classList.toggle('lit', i === k)); }
+        const k = Math.round(u * (n - 1)); if (k !== litK) { bs[litK]?.classList.remove('lit'); bs[k].classList.add('lit'); litK = k; } }
     });
   }
   requestAnimationFrame(() => svg.classList.add('on'));

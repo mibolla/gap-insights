@@ -1,5 +1,5 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261130154011';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261130155236';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -7,15 +7,15 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261130154011';
-import { omnibox } from './search.js?v=20261130154011';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261130154011';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261130154011';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261130154011';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261130154011';
-import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261130154011';
-import { esc, main } from './ui.js?v=20261130154011';
-import { loadProg, pval, roundProg } from './prog.js?v=20261130154011';
+import { createMap, legendHTML, reduced } from './map.js?v=20261130155236';
+import { omnibox } from './search.js?v=20261130155236';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261130155236';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261130155236';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261130155236';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261130155236';
+import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261130155236';
+import { esc, main } from './ui.js?v=20261130155236';
+import { loadProg, pval, roundProg } from './prog.js?v=20261130155236';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
@@ -204,7 +204,7 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
         <p class="ch-get">Sie erhalten <b>alle Kennzahlen</b> einer Gemeinde, eines Bezirks oder Kantons – im Vergleich mit Umgebung und Schweiz.</p>
         <div class="ch-body"><div id="choiceSearch"></div>
           <div class="ch-chips"><span class="small muted">z. B.</span><a class="chip" href="#/gemeinde/GDE:1103">Sursee</a><a class="chip" href="#/gemeinde/KT:LU">Kanton Luzern</a><a class="chip" href="#/gemeinde/CH">Schweiz</a></div></div>
-        <a class="ch-go" href="#heroTitle">Auf der Karte wählen ↑</a></div>
+        <button type="button" class="ch-go" data-pickmap aria-expanded="false">Auf der Karte wählen →</button></div>
       <div class="choice-card"><div class="ch-top"><span class="ch-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span>
           <div><span class="eyebrow">Thema zuerst</span><h3>Mich interessiert ein Thema</h3></div></div>
         <p class="ch-get">Sie erhalten <b>eine Kennzahl für die ganze Schweiz</b> – mit Karte, Rangliste und Erklärung.</p>
@@ -226,6 +226,37 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
   </section>`;
 
   if (page === 'home') {
+    // «Auf der Karte wählen»: a map unfolds to the right of the «Ort» card (the other cards glide one row down, FLIP)
+    const grid = main().querySelector('.choice-grid'), pickBtn = main().querySelector('[data-pickmap]');
+    let pickMap = null;
+    const flip = (change) => {
+      const els = [...grid.children], before = new Map(els.map((e) => [e, e.getBoundingClientRect()]));
+      change();
+      if (reduced()) return;
+      [...grid.children].forEach((e) => { const a = before.get(e), b = e.getBoundingClientRect();
+        if (!a) { e.animate([{ opacity: 0, clipPath: 'inset(0 100% 0 0 round 16px)' }, { opacity: 1, clipPath: 'inset(0 0 0 0 round 16px)' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
+        const dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+    };
+    const closePick = () => flip(() => { grid.querySelector('.ch-map')?.remove(); grid.classList.remove('map-open'); pickBtn.setAttribute('aria-expanded', 'false'); pickBtn.textContent = 'Auf der Karte wählen →'; pickMap = null; });
+    pickBtn.addEventListener('click', () => {
+      if (pickMap) { closePick(); return; }
+      flip(() => {
+        grid.classList.add('map-open');
+        const panel = document.createElement('div'); panel.className = 'ch-map';
+        panel.innerHTML = `<div class="chm-head"><div><span class="eyebrow">Auf der Karte wählen</span><b>Klicken Sie auf eine Region</b></div>
+          <div class="seg" role="group" aria-label="Ebene">${[['gde', 'Gemeinden'], ['bez', 'Bezirke'], ['kt', 'Kantone']].map(([k, l], j) => `<button type="button" data-lv="${k}" aria-pressed="${j === 0}">${l}</button>`).join('')}</div>
+          <button type="button" class="chm-x" aria-label="Karte schliessen">×</button></div><div class="chm-map"></div>
+          <p class="small muted">Ein Klick öffnet alle Kennzahlen der Region. Zoomen mit Mausrad oder + / −.</p>`;
+        grid.children[0].after(panel);
+        pickMap = createMap(panel.querySelector('.chm-map'), { onClick: (id) => { location.hash = `#/gemeinde/${id}`; } });
+        pickMap.setLevel('gde');
+        panel.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => { pickMap.setLevel(b.dataset.lv);
+          panel.querySelectorAll('[data-lv]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+        panel.querySelector('.chm-x').addEventListener('click', closePick);
+        pickBtn.setAttribute('aria-expanded', 'true'); pickBtn.textContent = 'Karte schliessen ×';
+      });
+      grid.querySelector('.ch-map')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+    });
     const stopMini = storyHub(document.getElementById('hubMini'), chapters, (k) => { location.hash = `#/stories/${k + 1}`; }, { compact: true });
     cleanup.push(stopMini);
   // ---- search with optional pending question ("Und bei uns?")

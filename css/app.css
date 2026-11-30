@@ -971,9 +971,10 @@ details.how p { margin-top: 6px; }
 .hub-path.flow { stroke: var(--blue); stroke-opacity: .55; stroke-dasharray: 3 14; stroke-linecap: round; animation: hubFlow 1.6s linear infinite; }
 @keyframes hubFlow { to { stroke-dashoffset: -17; } }
 .hub-b { cursor: pointer; outline: none; }
-.hub-in { transform: scale(0); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
-.hub-svg.on .hub-in { transform: scale(1); transition-delay: var(--d); }
-.hub-svg.on .hub-b:hover .hub-in, .hub-svg.on .hub-b:focus-visible .hub-in { transform: scale(1.13); transition-delay: 0s; }
+.hub-in { transform: scale(1); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.hub-svg.on .hub-in { animation: hubPop .55s cubic-bezier(.3, 1.6, .5, 1) var(--d) backwards; }   /* pop in once; hover/lit keep working */
+@keyframes hubPop { from { transform: scale(0); } to { transform: scale(1); } }
+.hub-svg.on .hub-b:hover .hub-in, .hub-svg.on .hub-b:focus-visible .hub-in { transform: scale(1.13); }
 .hub-b .halo { opacity: .14; animation: hubPulse 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .hub-b:hover .halo, .hub-b:focus-visible .halo { opacity: .35; filter: url(#hubGlow); }
 @keyframes hubPulse { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.06); } }
@@ -1053,3 +1054,28 @@ details.how p { margin-top: 6px; }
 .ch-more > summary { cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--blue); }
 .choice-card .qlist a { padding: 7px 0; font-size: .93rem; }
 @media (max-width: 900px) { .choice-grid { grid-template-columns: 1fr; } }
+
+/* story preview on hover (js/hub.js) */
+.hub-tip { position: fixed; z-index: 60; width: 290px; padding: 12px 14px 11px; border-radius: 14px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-top: 4px solid var(--c); box-shadow: 0 12px 32px rgba(0, 0, 0, .22); pointer-events: none;
+  display: flex; flex-direction: column; gap: 5px; animation: htIn .18s ease-out; }
+@keyframes htIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.hub-tip .ht-top { display: flex; justify-content: space-between; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+.hub-tip .ht-g { color: var(--c); font-weight: 700; }
+.hub-tip .ht-t { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.25; }
+.hub-tip .ht-big { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; color: var(--c); line-height: 1.1; }
+.hub-tip p { margin: 0; font-size: .84rem; line-height: 1.45; color: var(--muted); }
+.hub-tip .ht-foot { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; font-size: .76rem; color: var(--faint); }
+.hub-tip .ht-go { color: var(--blue); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .hub-tip { animation: none; } }
+
+/* «Auf der Karte wählen»: map panel beside the «Ort» card */
+button.ch-go { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: .9rem; color: var(--blue); }
+.choice-grid.map-open > .choice-card:nth-child(1) { grid-column: 1; grid-row: 1; box-shadow: var(--shadow), 0 0 0 1.5px color-mix(in srgb, var(--blue) 55%, transparent); }
+.choice-grid.map-open > .ch-map { grid-column: 2 / 4; grid-row: 1; }
+.ch-map { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow), 0 0 0 1.5px color-mix(in srgb, var(--blue) 55%, transparent); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.chm-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.chm-head > div:first-child { display: flex; flex-direction: column; flex: 1; }
+.chm-x { border: 0; background: none; font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 6px; }
+.chm-map { min-height: 320px; }
+@media (max-width: 900px) { .choice-grid.map-open > .ch-map { grid-column: 1; grid-row: 2; } }
