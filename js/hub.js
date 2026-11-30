@@ -3,9 +3,9 @@
 //   wolke     «Gedankenwolke»  a floating word cloud: each story is a cluster of its key words
 //   nostalgie «Nostalgie»      a vintage stamp album: each story is a postage stamp on yellowed paper
 // Hover highlights a story, click opens it (onPick). Returns a stop function.
-import { S } from './store.js?v=20261130164246';
-import { reduced } from './map.js?v=20261130164246';
-import { esc } from './ui.js?v=20261130164246';
+import { S } from './store.js?v=20261130172847';
+import { reduced } from './map.js?v=20261130172847';
+import { esc } from './ui.js?v=20261130172847';
 
 export const HUB_GROUPS = { pop: ['Älterwerden', '#8e7cc3'], heim: ['Pflegeheime', '#3b82c4'], home: ['Pflege zu Hause', '#2a9d8f'], spital: ['Spitäler', '#e8833a'] };
 export const HUB_MODES = {
@@ -63,7 +63,7 @@ function preview(el, chapters, sel) {
     tip.innerHTML = `<div class="ht-top"><span class="ht-n">Story ${k + 1}</span><span class="ht-g">${esc(gl)}</span></div>
       <b class="ht-t">${esc(c.title)}</b>${big && !teaser(c).startsWith(big) ? `<span class="ht-big num">${esc(big)}</span>` : ''}
       <p>${esc(teaser(c))}</p><div class="ht-foot"><span>${c.steps ? `${c.steps.length + 1} Schritte` : '1 Ansicht'} · animiert</span><span class="ht-go">Klicken, um die Story zu öffnen →</span></div>`;
-    tip.hidden = false; cur = node; cancelAnimationFrame(watch); if (px >= 0) watch = requestAnimationFrame(check);
+    tip.hidden = false; cur = node; cancelAnimationFrame(watch); watch = requestAnimationFrame(check);
     const r = node.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
     let x = r.right + m, y = r.top + r.height / 2 - h / 2;
     if (x + w > window.innerWidth - 8) x = r.left - w - m;                 // no room right: left of the bubble
@@ -74,13 +74,17 @@ function preview(el, chapters, sel) {
   const hide = () => { tip.hidden = true; cur = null; cancelAnimationFrame(watch); };
   // while the card is up, check every frame that the pointer is still over that bubble (scrolling or swaying can move it away)
   const check = () => { if (!cur) return; const r = cur.getBoundingClientRect();
-    if (!cur.isConnected || px < r.left - 2 || px > r.right + 2 || py < r.top - 2 || py > r.bottom + 2) { hide(); return; }
+    const off = px < 0 ? (document.activeElement !== cur || r.bottom < 0 || r.top > innerHeight)      // keyboard: focus kept and on screen
+      : (px < r.left - 2 || px > r.right + 2 || py < r.top - 2 || py > r.bottom + 2);                 // mouse: pointer still over it
+    if (!cur.isConnected || off) { hide(); return; }
     watch = requestAnimationFrame(check); };
   const nodes = [...el.querySelectorAll(sel)];
   const track = (ev) => { px = ev.clientX; py = ev.clientY; };
   document.addEventListener('pointermove', track, { passive: true, capture: true });
   nodes.forEach((n) => { n.addEventListener('pointerenter', (ev) => { track(ev); show(n); }); n.addEventListener('pointerleave', hide);
-    n.addEventListener('focus', () => { px = -1; show(n); }); n.addEventListener('blur', hide); });
+    n.addEventListener('focus', () => { if (!n.matches(':focus-visible')) return; px = -1; show(n); });
+    n.addEventListener('pointerdown', () => { hide(); quiet = performance.now() + 800; });
+    n.addEventListener('click', () => { hide(); quiet = performance.now() + 800; }); n.addEventListener('blur', hide); });
   // scrolling moves the bubbles under a resting pointer, and the browser then fires pointerenter again: hide and stay quiet
   const onScroll = () => { hide(); quiet = performance.now() + 400; };
   document.addEventListener('scroll', onScroll, { passive: true, capture: true });
