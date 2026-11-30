@@ -1,5 +1,5 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, dataUrl, regionLabel, wappen } from './store.js?v=20261130151328';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, dataUrl, regionLabel, wappen } from './store.js?v=20261130151813';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -7,14 +7,15 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261130151328';
-import { omnibox } from './search.js?v=20261130151328';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261130151328';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261130151328';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261130151328';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261130151328';
-import { esc, main } from './ui.js?v=20261130151328';
-import { loadProg, pval, roundProg } from './prog.js?v=20261130151328';
+import { createMap, legendHTML, reduced } from './map.js?v=20261130151813';
+import { omnibox } from './search.js?v=20261130151813';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261130151813';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261130151813';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261130151813';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261130151813';
+import { storyHub, HUB_GROUPS } from './hub.js?v=20261130151813';
+import { esc, main } from './ui.js?v=20261130151813';
+import { loadProg, pval, roundProg } from './prog.js?v=20261130151813';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
@@ -127,7 +128,7 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
       <a class="btn small" href="stories/GAP-Insights_Stories_Basis.html" download title="Eine Karte pro Story">Basis</a>
       <a class="btn small" href="stories/GAP-Insights_Stories_Experte.html" download title="Alle Schritte mit Details, Tabellen und Rennen">Experte</a></div>`;
   const storySec = `  <section class="story wrap" id="story" aria-labelledby="storyTitle">
-    <div class="story-head"><div><span class="eyebrow">Was die Daten zeigen</span><h2 id="storyTitle">${['Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun', 'Zehn', 'Elf'][chapters.length - 3] || chapters.length} Blicke auf das Älterwerden in der Schweiz</h2></div>
+    <div class="story-head"><div><span class="eyebrow">Was die Daten zeigen</span><h2 id="storyTitle">Die Stories der Reihe nach</h2></div>
       ${EXP ? '' : '<a class="btn small" href="#/">Zur Startseite →</a>'}</div>${expBtns}
     <div class="story-grid">
       <div class="story-cards">${chapters.map((c, k) => `
@@ -148,7 +149,13 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
         <p class="cap" id="storyCap">${chapters[0].cap}</p><div id="storyMap"></div><div id="storyLegend" class="small"></div></div>
     </div>
   </section>`;
-  if (page === 'stories') main().innerHTML = `<div class="stories-page">${storySec}</div>`;
+  const hubSec = `<section class="story-hub wrap" aria-labelledby="hubTitle"><div class="hub-head"><span class="eyebrow">Stories</span>
+      <h1 id="hubTitle">${chapters.length} Blicke auf das Älterwerden in der Schweiz</h1>
+      <p class="muted">Wählen Sie eine Story – oder scrollen Sie nach unten und lesen Sie alle der Reihe nach.</p></div>
+    <div class="hub-stage" id="hubStage"></div>
+    <div class="hub-foot"><div class="hub-leg">${Object.values(HUB_GROUPS).map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
+      <a class="scrollcue" href="#story">↓ Alle Stories der Reihe nach</a></div></section>`;
+  if (page === 'stories') main().innerHTML = `<div class="stories-page">${hubSec}${storySec}</div>`;
   else main().innerHTML = `
   <section class="hero wrap" aria-labelledby="heroTitle">
     <div class="hero-grid">
@@ -346,7 +353,10 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
   cards.forEach((c) => io.observe(c)); cleanup.push(() => io.disconnect());
   main().querySelectorAll('[data-us]').forEach((b) => b.addEventListener('click', () => { location.hash = `#/frage/${b.dataset.us}`; }));
   const k0 = +storyArg - 1;
-  if (k0 > 0) setTimeout(() => main().querySelector(`.story-card[data-k="${k0}"]`)?.scrollIntoView({ block: 'center', behavior: 'auto' }), 300);   // after the router's own scroll
+  const toStory = (k, smooth = true) => main().querySelector(`.story-card[data-k="${k}"]`)?.scrollIntoView({ block: 'center', behavior: smooth && !reduced() ? 'smooth' : 'auto' });
+  const stopHub = storyHub(document.getElementById('hubStage'), chapters, (k) => toStory(k));
+  cleanup.push(stopHub);
+  if (k0 >= 0) setTimeout(() => toStory(k0, false), 300);   // #/stories/N: after the router's own scroll
   else window.scrollTo(0, 0);
 }
 
