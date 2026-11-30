@@ -988,3 +988,51 @@ details.how p { margin-top: 6px; }
 .hub-leg { display: flex; gap: 14px; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
 .hub-leg i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 @media (prefers-reduced-motion: reduce) { .hub-path.flow, .hub-b .halo { animation: none; } .hub-in { transition: none; transform: scale(1); } }
+
+/* start page: compact story strip and collapsed sources */
+.stories-mini { padding-top: 34px; }
+.stories-mini .story-head p { margin: 4px 0 0; }
+.hub-stage.mini { margin-top: 12px; }
+.hub-svg.compact .hub-b .ttl { font-size: 10.5px; }
+.hub-svg.compact .hub-b .num { font-size: 10px; }
+.src-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+.src-pub { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.src-pub b { font-family: var(--font-display); font-size: 1.15rem; }
+.src-pub .n { font-weight: 600; color: var(--blue); }
+.src-more { margin-top: 12px; }
+.src-more > summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: 6px 0; }
+.src-more[open] > summary { margin-bottom: 8px; }
+
+/* Stories overview: viewer modes (js/hub.js) */
+.hub-modes { display: inline-flex; gap: 4px; padding: 4px; margin: 10px 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.hub-mode { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: .88rem; font-weight: 600; padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
+.hub-mode:hover { color: var(--ink); }
+.hub-mode[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+/* Lebensweg: travelling light */
+.hub-comet { pointer-events: none; mix-blend-mode: screen; }
+.hub-b.lit .halo { opacity: .45; filter: url(#hubGlow); }
+.hub-b.lit .hub-in { transform: scale(1.08); }
+/* Gedankenwolke */
+.hub-stage.mode-wolke { background: radial-gradient(ellipse at 20% 30%, rgba(142, 124, 195, .18), transparent 50%), radial-gradient(ellipse at 80% 70%, rgba(42, 157, 143, .18), transparent 50%), radial-gradient(ellipse at 60% 20%, rgba(59, 130, 196, .14), transparent 45%), var(--surface); }
+.cloud .wd { text-anchor: middle; dominant-baseline: middle; font-family: var(--font-display); font-weight: 700; cursor: pointer; outline: none; opacity: 0; transition: opacity .5s, filter .3s; }
+.cloud.on .wd { opacity: .88; transition-delay: var(--d); }
+.cloud .wd:not(.first) { font-weight: 600; font-family: inherit; }
+.cloud.focus .wd { opacity: .14; transition-delay: 0s; }
+.cloud.focus .wd.hl { opacity: 1; filter: drop-shadow(0 0 6px currentColor); }
+.cloud .cn { text-anchor: middle; dominant-baseline: middle; font-size: 64px; font-weight: 800; fill: var(--ink); opacity: .05; pointer-events: none; transition: opacity .3s; }
+.cloud .cn.hl { opacity: .16; }
+/* Nostalgie: stamp album */
+.hub-stage.mode-nostalgie { background: #efe2c4; }
+.album .old-ch { fill: #c9ab74; fill-opacity: .22; stroke: #8a6a35; stroke-opacity: .45; stroke-width: 1.4; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.album .alb-t { text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 22px; fill: #6b4f24; letter-spacing: .06em; }
+.album .stamp { cursor: pointer; outline: none; }
+.album .st-in { transform: scale(0) rotate(-30deg); transition: transform .5s cubic-bezier(.3, 1.5, .5, 1); }
+.album.on .st-in { transform: scale(1); transition-delay: var(--d); }
+.album.on .stamp:hover .st-in, .album.on .stamp:focus-visible .st-in { transform: scale(1.1) rotate(2deg); transition-delay: 0s; }
+.album .hinge { fill: #f6efdc; fill-opacity: .75; stroke: #c9b88f; stroke-width: .6; }
+.album text { font-family: Georgia, 'Times New Roman', serif; fill: #fbf6ea; text-anchor: middle; pointer-events: none; }
+.album .st-c { text-anchor: start; font-size: 10px; letter-spacing: .14em; } .album .st-v { font-size: 15px; font-weight: 700; }
+.album .st-n { font-size: 30px; font-weight: 700; opacity: .55; } .album .st-t { font-size: 12px; font-weight: 700; } .album .st-b { font-size: 14px; font-style: italic; }
+.album .pm circle { fill: none; stroke: #3a2a14; stroke-opacity: .55; stroke-width: 1.3; } .album .pm path { stroke: #3a2a14; stroke-opacity: .45; stroke-width: 1.3; fill: none; }
+.album .pm text { fill: #3a2a14; fill-opacity: .6; font-size: 9px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .album .st-in, .cloud .wd { transition: none; transform: none; opacity: 1; } }

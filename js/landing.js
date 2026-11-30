@@ -1,5 +1,5 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, dataUrl, regionLabel, wappen } from './store.js?v=20261130151813';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261130153410';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -7,15 +7,15 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261130151813';
-import { omnibox } from './search.js?v=20261130151813';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261130151813';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261130151813';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261130151813';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261130151813';
-import { storyHub, HUB_GROUPS } from './hub.js?v=20261130151813';
-import { esc, main } from './ui.js?v=20261130151813';
-import { loadProg, pval, roundProg } from './prog.js?v=20261130151813';
+import { createMap, legendHTML, reduced } from './map.js?v=20261130153410';
+import { omnibox } from './search.js?v=20261130153410';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261130153410';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261130153410';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261130153410';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261130153410';
+import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261130153410';
+import { esc, main } from './ui.js?v=20261130153410';
+import { loadProg, pval, roundProg } from './prog.js?v=20261130153410';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
@@ -49,6 +49,11 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
   const themes = M.themen.map((t) => `<div class="t-block"><div class="t-name"><span class="dot ${t.color}"></span>${esc(t.label)}</div>
       <div class="chips">${t.sub.map((s) => (s.soon ? `<span class="chip soon" title="in Vorbereitung">${esc(s.label)}</span>` : `<a class="chip" href="#/thema/${s.id}">${esc(s.label)}</a>`)).join('')}</div></div>`).join('');
   const qs = M.questions.map((q) => `<li><a href="#/frage/${q.id}">${esc(q.text)}</a></li>`).join('');
+  const PUB = {};
+  Object.values(M.sources).forEach((x) => { (PUB[x.publisher] = PUB[x.publisher] || []).push(x); });
+  const PUBN = { BFS: 'Bundesamt für Statistik', BAG: 'Bundesamt für Gesundheit', HSLU: 'Hochschule Luzern', swisstopo: 'Bundesamt für Landestopografie' };
+  const pubs = Object.entries(PUB).map(([p2, xs]) => `<div class="src-pub"><b>${esc(p2)}</b><span class="muted small">${esc(PUBN[p2] || '')}</span>
+    <span class="n">${xs.length} ${xs.length === 1 ? 'Quelle' : 'Quellen'}</span><span class="small">${esc([...new Set(xs.map((x) => x.use.split(/[,:(]/)[0].trim()))].slice(0, 4).join(' · '))}</span></div>`).join('');
   const srcs = Object.values(M.sources).map((s) => `<div class="src-row"><span class="pub">${esc(s.publisher)}</span>
       <span>${esc(s.name)} · <span class="num">${esc(s.year)}</span><br><span class="use">${esc(s.use)}</span></span>
       <a href="${s.url}" target="_blank" rel="noopener" aria-label="${esc(s.name)} (öffnet neues Fenster)">↗</a></div>`).join('');
@@ -152,6 +157,8 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
   const hubSec = `<section class="story-hub wrap" aria-labelledby="hubTitle"><div class="hub-head"><span class="eyebrow">Stories</span>
       <h1 id="hubTitle">${chapters.length} Blicke auf das Älterwerden in der Schweiz</h1>
       <p class="muted">Wählen Sie eine Story – oder scrollen Sie nach unten und lesen Sie alle der Reihe nach.</p></div>
+    <div class="hub-modes" role="group" aria-label="Ansicht wählen">${Object.entries(HUB_MODES).map(([k, [l, d, ic]]) =>
+      `<button type="button" class="hub-mode" data-hm="${k}" title="${esc(d)}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${ic}</svg><span>${l}</span></button>`).join('')}</div>
     <div class="hub-stage" id="hubStage"></div>
     <div class="hub-foot"><div class="hub-leg">${Object.values(HUB_GROUPS).map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
       <a class="scrollcue" href="#story">↓ Alle Stories der Reihe nach</a></div></section>`;
@@ -181,7 +188,14 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
         <div id="heroLegend" class="small"></div>
       </div>
     </div>
-    <div class="srcstrip"><span>Daten: BFS · BAG · swisstopo · Bevölkerung ${M.pop_jahr || M.jahr}, Pflege ${M.jahr} · <a href="#sources">Datengrundlage</a></span><a class="scrollcue" href="#choice">↓ Wie möchten Sie einsteigen?</a></div>
+    <div class="srcstrip"><span>Daten: BFS · BAG · swisstopo · Bevölkerung ${M.pop_jahr || M.jahr}, Pflege ${M.jahr} · <a href="#sources">Datengrundlage</a></span><a class="scrollcue" href="#storiesMini">↓ Stories entdecken</a></div>
+  </section>
+
+  <section class="stories-mini wrap" id="storiesMini" aria-labelledby="miniTitle">
+    <div class="story-head"><div><span class="eyebrow">Stories</span><h2 id="miniTitle">${chapters.length} Blicke auf das Älterwerden in der Schweiz</h2>
+      <p class="muted small">Animierte Geschichten mit Karten und Rennen der Kantone. Klicken Sie auf eine Story – oder scrollen Sie weiter.</p></div>
+      <a class="btn small primary" href="#/stories">Alle Stories ansehen →</a></div>
+    <div class="hub-stage mini" id="hubMini"></div>
   </section>
 
   <section class="choice wrap" id="choice" aria-labelledby="choiceTitle">
@@ -197,11 +211,14 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
 
   <section class="sources wrap" id="sources" aria-labelledby="srcTitle">
     <h2 id="srcTitle">Datengrundlage</h2>
-    <div class="src-grid">${srcs}</div>
+    <div class="src-sum">${pubs}</div>
+    <details class="src-more"><summary>Alle ${Object.keys(M.sources).length} Datenquellen mit Jahr, Verwendung und Link anzeigen</summary><div class="src-grid">${srcs}</div></details>
     <p class="small muted" style="margin-top:12px">Alle Daten sind öffentlich (Open Government Data) und werden für alle Gemeinden gleich aufbereitet. <a href="#/daten">Methodik und Hinweise →</a></p>
   </section>`;
 
   if (page === 'home') {
+    const stopMini = storyHub(document.getElementById('hubMini'), chapters, (k) => { location.hash = `#/stories/${k + 1}`; }, { compact: true });
+    cleanup.push(stopMini);
   // ---- search with optional pending question ("Und bei uns?")
   let pendingQ = null;
   const pend = document.getElementById('pending');
@@ -353,9 +370,30 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
   cards.forEach((c) => io.observe(c)); cleanup.push(() => io.disconnect());
   main().querySelectorAll('[data-us]').forEach((b) => b.addEventListener('click', () => { location.hash = `#/frage/${b.dataset.us}`; }));
   const k0 = +storyArg - 1;
-  const toStory = (k, smooth = true) => main().querySelector(`.story-card[data-k="${k}"]`)?.scrollIntoView({ block: 'center', behavior: smooth && !reduced() ? 'smooth' : 'auto' });
-  const stopHub = storyHub(document.getElementById('hubStage'), chapters, (k) => toStory(k));
-  cleanup.push(stopHub);
+  // jump to a story: its first card lands in the activation band, and the story is activated explicitly when
+  // the scroll ends (tall neighbouring cards must not leave the previous story in the band)
+  const toStory = (k, smooth = true) => {
+    const el = main().querySelector(`.story-card[data-k="${k}"][data-s="0"]`); if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - Math.max(80, window.innerHeight * 0.5 - Math.min(el.offsetHeight, window.innerHeight * 0.4) / 2);
+    window.scrollTo({ top, behavior: smooth && !reduced() ? 'smooth' : 'auto' });
+    onCard(el);
+    let last = -1, same = 0;
+    const settle = () => { const y = window.scrollY; same = y === last ? same + 1 : 0; last = y;
+      if (same >= 3) onCard(el); else setTimeout(settle, 80); };
+    setTimeout(settle, 80);
+  };
+  // viewer mode of the overview (Lebensweg · Gedankenwolke · Nostalgie), remembered
+  const stage = document.getElementById('hubStage');
+  let hubMode = HUB_MODES[prefs().hubMode] ? prefs().hubMode : 'weg', stopHub = () => {};
+  const showHub = (m) => {
+    stopHub(); hubMode = m; setPrefs({ hubMode: m });
+    stage.className = `hub-stage mode-${m}`;
+    main().querySelectorAll('.hub-mode').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hm === m)));
+    stopHub = storyHub(stage, chapters, (k) => toStory(k), { mode: m });
+  };
+  main().querySelectorAll('.hub-mode').forEach((b) => b.addEventListener('click', () => { if (b.dataset.hm !== hubMode) showHub(b.dataset.hm); }));
+  showHub(hubMode);
+  cleanup.push(() => stopHub());
   if (k0 >= 0) setTimeout(() => toStory(k0, false), 300);   // #/stories/N: after the router's own scroll
   else window.scrollTo(0, 0);
 }
