@@ -1,9 +1,9 @@
 // Gemeindebericht: options dialog and assembly of a self-contained HTML report (inline CSS + SVG, no scripts needed).
-import { S, region, detail, fmtInt, fmt, setPrefs, prefs, wappen, groupMembers, groupLabelFor, shortName } from './store.js?v=20261130160421';
-import { loadProg, roundProg } from './prog.js?v=20261130160421';
-import { esc, toast } from './ui.js?v=20261130160421';
-import * as story from './report_story.js?v=20261130160421';
-import { locatorKanton, locatorCH } from './report_svg.js?v=20261130160421';
+import { S, region, detail, fmtInt, fmt, setPrefs, prefs, wappen, groupMembers, groupLabelFor, shortName } from './store.js?v=20261130160927';
+import { loadProg, roundProg } from './prog.js?v=20261130160927';
+import { esc, toast } from './ui.js?v=20261130160927';
+import * as story from './report_story.js?v=20261130160927';
+import { locatorKanton, locatorCH } from './report_svg.js?v=20261130160927';
 
 const FN = { blick: story.blick, bevoelkerung: story.bevoelkerung, entwicklung: story.entwicklung, wohnen: story.wohnen,
   versorgung: story.versorgung, ausblick: story.ausblick, vergleich: story.vergleich, planung: story.planung };
@@ -174,7 +174,6 @@ export async function buildReport(id, { level = 'kompakt', j = S.meta.prog.defau
 <body>
 <div class="bar"><a class="brand" href="${esc(link)}" aria-label="GAP-Insights: ${esc(L.name)} in der App öffnen"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">GAP-Insights</span></a>
   <span class="bar-what">${L.art} ${esc(L.name)}</span>
-  <button type="button" class="no-print" onclick="window.print()">Drucken / als PDF</button>
   <a class="org" href="${HSLU}" title="Hochschule Luzern – Gesundheit"><img src="${logo}" alt="HSLU Hochschule Luzern" width="170" height="26"></a></div>
 <header class="cover"><div class="cover-in">
   <div class="cover-text">
