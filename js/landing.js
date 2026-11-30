@@ -1,5 +1,5 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261130161240';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261130161542';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -7,15 +7,15 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261130161240';
-import { omnibox } from './search.js?v=20261130161240';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261130161240';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261130161240';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261130161240';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261130161240';
-import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261130161240';
-import { esc, main } from './ui.js?v=20261130161240';
-import { loadProg, pval, roundProg } from './prog.js?v=20261130161240';
+import { createMap, legendHTML, reduced } from './map.js?v=20261130161542';
+import { omnibox } from './search.js?v=20261130161542';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261130161542';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261130161542';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261130161542';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261130161542';
+import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261130161542';
+import { esc, main } from './ui.js?v=20261130161542';
+import { loadProg, pval, roundProg } from './prog.js?v=20261130161542';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
@@ -196,25 +196,25 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
   </section>
 
   <section class="choice wrap" id="choice" aria-labelledby="choiceTitle">
-    <h2 id="choiceTitle">Wie möchten Sie einsteigen?</h2>
-    <p class="muted choice-lead">Drei Wege zu denselben Zahlen – wählen Sie, wovon Sie ausgehen.</p>
+    <h2 id="choiceTitle" class="shine">Wie möchten Sie einsteigen?</h2>
+    <p class="muted choice-lead">Drei Wege zu denselben Zahlen. Womit beginnen Sie?</p>
     <div class="choice-grid">
-      <div class="choice-card"><div class="ch-top"><span class="ch-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
-          <div><span class="eyebrow">Ort zuerst</span><h3>Ich denke an einen Ort</h3></div></div>
-        <p class="ch-get">Sie erhalten <b>alle Kennzahlen</b> einer Gemeinde, eines Bezirks oder Kantons – im Vergleich mit Umgebung und Schweiz.</p>
+      <div class="choice-card c-ort"><div class="ch-top"><span class="ch-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
+          <div><span class="ch-n">1</span><h3>Mit einem Ort</h3></div></div>
+        <p class="ch-get">→ <b>Alle Kennzahlen</b> einer Gemeinde, eines Bezirks oder Kantons</p>
         <div class="ch-body"><div id="choiceSearch"></div>
-          <div class="ch-chips"><span class="small muted">z. B.</span><a class="chip" href="#/gemeinde/GDE:1103">Sursee</a><a class="chip" href="#/gemeinde/KT:LU">Kanton Luzern</a><a class="chip" href="#/gemeinde/CH">Schweiz</a></div></div>
+          <div class="ch-chips"><a class="chip" href="#/gemeinde/GDE:1103">Sursee</a><a class="chip" href="#/gemeinde/KT:LU">Kanton Luzern</a><a class="chip" href="#/gemeinde/CH">Schweiz</a></div></div>
         <button type="button" class="ch-go" data-pickmap aria-expanded="false">Auf der Karte wählen →</button></div>
-      <div class="choice-card"><div class="ch-top"><span class="ch-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span>
-          <div><span class="eyebrow">Thema zuerst</span><h3>Mich interessiert ein Thema</h3></div></div>
-        <p class="ch-get">Sie erhalten <b>eine Kennzahl für die ganze Schweiz</b> – mit Karte, Rangliste und Erklärung.</p>
-        <div class="ch-body">${M.themen.map((t) => `<a class="ch-row" href="#/thema/${t.sub.find((x) => !x.soon).id}"><span class="dot ${t.color}"></span><span><b>${esc(t.label)}</b><span class="small muted">${t.sub.filter((x) => !x.soon).map((x) => esc(x.label)).slice(0, 3).join(' · ')}${t.sub.filter((x) => !x.soon).length > 3 ? ' …' : ''}</span></span><span class="arr">→</span></a>`).join('')}</div>
+      <div class="choice-card c-thema"><div class="ch-top"><span class="ch-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span>
+          <div><span class="ch-n">2</span><h3>Mit einem Thema</h3></div></div>
+        <p class="ch-get">→ <b>Eine Kennzahl für die ganze Schweiz</b>: Karte und Rangliste</p>
+        <div class="ch-body">${M.themen.map((t) => `<a class="ch-row" href="#/thema/${t.sub.find((x) => !x.soon).id}"><span class="dot ${t.color}"></span><b>${esc(t.label)}</b><span class="arr">→</span></a>`).join('')}</div>
         <a class="ch-go" href="#/themen">Alle Themen →</a></div>
-      <div class="choice-card"><div class="ch-top"><span class="ch-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></span>
-          <div><span class="eyebrow">Frage zuerst</span><h3>Ich habe eine Frage</h3></div></div>
-        <p class="ch-get">Sie erhalten <b>eine kurze Antwort</b> mit Karte – danach wählen Sie Ihre Gemeinde.</p>
-        <div class="ch-body"><ul class="qlist">${M.questions.slice(0, 4).map((q) => `<li><a href="#/frage/${q.id}">${esc(q.text)}</a></li>`).join('')}</ul></div>
-        <details class="ch-more"><summary>Weitere ${M.questions.length - 4} Fragen</summary><ul class="qlist">${M.questions.slice(4).map((q) => `<li><a href="#/frage/${q.id}">${esc(q.text)}</a></li>`).join('')}</ul></details></div>
+      <div class="choice-card c-frage"><div class="ch-top"><span class="ch-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></span>
+          <div><span class="ch-n">3</span><h3>Mit einer Frage</h3></div></div>
+        <p class="ch-get">→ <b>Eine kurze Antwort</b> mit Karte</p>
+        <div class="ch-body">${M.questions.slice(0, 3).map((q) => `<a class="ch-row q" href="#/frage/${q.id}"><span class="qm" aria-hidden="true">?</span><span>${esc(q.text)}</span><span class="arr">→</span></a>`).join('')}</div>
+        <details class="ch-more"><summary>Weitere ${M.questions.length - 3} Fragen</summary><ul class="qlist">${M.questions.slice(3).map((q) => `<li><a href="#/frage/${q.id}">${esc(q.text)}</a></li>`).join('')}</ul></details></div>
     </div>
   </section>
 
