@@ -1,7 +1,7 @@
 // Gemeindebericht: small, dependency-free SVG charts. Every function returns an SVG string.
 // Colours come from CSS classes defined in css/report.css (c-me, c-bez, c-kt, c-ch, …), so both themes work.
-import { S } from './store.js?v=20261130155236';
-import { esc } from './ui.js?v=20261130155236';
+import { S } from './store.js?v=20261130160421';
+import { esc } from './ui.js?v=20261130160421';
 
 const nf = (d) => new Intl.NumberFormat('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
 /** values that round to zero are shown as 0, never «-0.0» */
@@ -106,7 +106,8 @@ export function lines(x, series, { label = '', w = 640, h = 250, fmtY = (v) => n
   ticks.forEach((t) => { b += `<line class="c-grid" x1="${L}" x2="${w - R}" y1="${py(t)}" y2="${py(t)}"/><text class="c-tick" x="${L - 6}" y="${py(t) + 4}" text-anchor="end">${esc(fmtY(t))}</text>`; });
   if (refLine != null) b += `<line class="c-ref" x1="${L}" x2="${w - R}" y1="${py(refLine)}" y2="${py(refLine)}"/>`;
   const step = x.length > 8 ? 4 : 1;
-  x.forEach((yr, k) => { if (k % step === 0 || k === x.length - 1) b += `<text class="c-tick" x="${px(yr)}" y="${h - 6}" text-anchor="middle">${yr}</text>`; });
+  x.forEach((yr, k) => { const last = x.length - 1;   // a regular tick too close to the last year is dropped (no overlap)
+    if ((k % step === 0 && (k === last || last - k >= Math.max(2, step * 0.6))) || k === last) b += `<text class="c-tick" x="${px(yr)}" y="${h - 6}" text-anchor="middle">${yr}</text>`; });
   const ends = [];
   series.forEach((s) => {
     const pts = s.y.map((v, k) => (v == null ? null : `${px(x[k]).toFixed(1)},${py(v).toFixed(1)}`)).filter(Boolean).join(' ');
@@ -130,7 +131,7 @@ export function fan({ xObs, obs, xP, lo, mid, hi, j, label = '', w = 640, h = 28
   const py = (v) => T + (1 - v / top) * (h - T - B);
   let b = label ? `<text class="c-cap" x="0" y="14">${esc(label)}</text>` : '';
   ticks.forEach((t) => { b += `<line class="c-grid" x1="${L}" x2="${w - R}" y1="${py(t)}" y2="${py(t)}"/><text class="c-tick" x="${L - 6}" y="${py(t) + 4}" text-anchor="end">${esc(fmtV(t))}</text>`; });
-  [x0, 2020, 2030, 2040, 2050].filter((yy) => yy >= x0 && yy <= x1).forEach((yy) => { b += `<text class="c-tick" x="${px(yy)}" y="${h - 6}" text-anchor="middle">${yy}</text>`; });
+  [x0, 2020, 2030, 2040, 2050].filter((yy) => yy >= x0 && yy <= x1 && (yy === x0 || yy - x0 >= 4)).forEach((yy) => { b += `<text class="c-tick" x="${px(yy)}" y="${h - 6}" text-anchor="middle">${yy}</text>`; });
   const band = [...xP.map((yy, k) => `${px(yy).toFixed(1)},${py(hi[k]).toFixed(1)}`), ...xP.slice().reverse().map((yy, k) => `${px(yy).toFixed(1)},${py(lo[lo.length - 1 - k]).toFixed(1)}`)].join(' ');
   b += `<polygon class="c-band" points="${band}"/>`;
   const now = xP[0];

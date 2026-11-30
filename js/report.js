@@ -1,9 +1,9 @@
 // Gemeindebericht: options dialog and assembly of a self-contained HTML report (inline CSS + SVG, no scripts needed).
-import { S, region, detail, fmtInt, fmt, setPrefs, prefs, wappen, groupMembers, groupLabelFor, shortName } from './store.js?v=20261130155236';
-import { loadProg, roundProg } from './prog.js?v=20261130155236';
-import { esc, toast } from './ui.js?v=20261130155236';
-import * as story from './report_story.js?v=20261130155236';
-import { locatorKanton, locatorCH } from './report_svg.js?v=20261130155236';
+import { S, region, detail, fmtInt, fmt, setPrefs, prefs, wappen, groupMembers, groupLabelFor, shortName } from './store.js?v=20261130160421';
+import { loadProg, roundProg } from './prog.js?v=20261130160421';
+import { esc, toast } from './ui.js?v=20261130160421';
+import * as story from './report_story.js?v=20261130160421';
+import { locatorKanton, locatorCH } from './report_svg.js?v=20261130160421';
 
 const FN = { blick: story.blick, bevoelkerung: story.bevoelkerung, entwicklung: story.entwicklung, wohnen: story.wohnen,
   versorgung: story.versorgung, ausblick: story.ausblick, vergleich: story.vergleich, planung: story.planung };
@@ -210,6 +210,11 @@ export async function buildReport(id, { level = 'kompakt', j = S.meta.prog.defau
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) k = secs.length - 1;
     if (k === cur) return; cur = k;
     links.forEach(function (a, i) { a.classList.toggle('on', i === k); if (i === k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    var toc = document.querySelector('.toc'), on = links[k];   // keep the active entry visible inside the contents list
+    if (toc && on && toc.scrollHeight > toc.clientHeight) {
+      var tr = toc.getBoundingClientRect(), ar = on.getBoundingClientRect();
+      if (ar.top < tr.top + 30 || ar.bottom > tr.bottom - 30) toc.scrollTop += (ar.top + ar.height / 2) - (tr.top + tr.height / 2);
+    }
   }
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
   window.addEventListener('scroll', onScroll, { passive: true });
