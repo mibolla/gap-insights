@@ -3,9 +3,9 @@
 //   wolke     «Gedankenwolke»  a floating word cloud: each story is a cluster of its key words
 //   nostalgie «Nostalgie»      a vintage stamp album: each story is a postage stamp on yellowed paper
 // Hover highlights a story, click opens it (onPick). Returns a stop function.
-import { S } from './store.js?v=20261130161542';
-import { reduced } from './map.js?v=20261130161542';
-import { esc } from './ui.js?v=20261130161542';
+import { S } from './store.js?v=20261130164246';
+import { reduced } from './map.js?v=20261130164246';
+import { esc } from './ui.js?v=20261130164246';
 
 export const HUB_GROUPS = { pop: ['Älterwerden', '#8e7cc3'], heim: ['Pflegeheime', '#3b82c4'], home: ['Pflege zu Hause', '#2a9d8f'], spital: ['Spitäler', '#e8833a'] };
 export const HUB_MODES = {
@@ -54,28 +54,43 @@ function preview(el, chapters, sel) {
   document.body.appendChild(tip);
   const teaser = (c) => { const t = plain(c.text).replace(/\s+/g, ' '); const cut = t.length > 170 ? `${t.slice(0, 170).replace(/\s\S*$/, '')} …` : t;
     return /^[a-zäöü]/.test(cut) && bigOf(c) ? `${bigOf(c)} ${cut}` : cut; };
+  let quiet = 0, inView = true;                       // no previews while the page scrolls or the stage is off screen
   const show = (node) => {
+    if (performance.now() < quiet || !inView) return;
     const k = +node.dataset.k, c = chapters[k]; if (!c) return;
     const g = groupOf(c), [gl, col] = HUB_GROUPS[g], big = bigOf(c);
     tip.style.setProperty('--c', col);
     tip.innerHTML = `<div class="ht-top"><span class="ht-n">Story ${k + 1}</span><span class="ht-g">${esc(gl)}</span></div>
       <b class="ht-t">${esc(c.title)}</b>${big && !teaser(c).startsWith(big) ? `<span class="ht-big num">${esc(big)}</span>` : ''}
       <p>${esc(teaser(c))}</p><div class="ht-foot"><span>${c.steps ? `${c.steps.length + 1} Schritte` : '1 Ansicht'} · animiert</span><span class="ht-go">Klicken, um die Story zu öffnen →</span></div>`;
-    tip.hidden = false;
+    tip.hidden = false; cur = node; cancelAnimationFrame(watch); if (px >= 0) watch = requestAnimationFrame(check);
     const r = node.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
     let x = r.right + m, y = r.top + r.height / 2 - h / 2;
     if (x + w > window.innerWidth - 8) x = r.left - w - m;                 // no room right: left of the bubble
     if (x < 8) { x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)); y = r.bottom + m; if (y + h > window.innerHeight - 8) y = r.top - h - m; }
     tip.style.left = `${Math.round(x)}px`; tip.style.top = `${Math.round(Math.max(8, Math.min(window.innerHeight - h - 8, y)))}px`;
   };
-  const hide = () => { tip.hidden = true; };
+  let px = -1, py = -1, cur = null, watch = 0;
+  const hide = () => { tip.hidden = true; cur = null; cancelAnimationFrame(watch); };
+  // while the card is up, check every frame that the pointer is still over that bubble (scrolling or swaying can move it away)
+  const check = () => { if (!cur) return; const r = cur.getBoundingClientRect();
+    if (!cur.isConnected || px < r.left - 2 || px > r.right + 2 || py < r.top - 2 || py > r.bottom + 2) { hide(); return; }
+    watch = requestAnimationFrame(check); };
   const nodes = [...el.querySelectorAll(sel)];
-  nodes.forEach((n) => { n.addEventListener('pointerenter', () => show(n)); n.addEventListener('pointerleave', hide);
-    n.addEventListener('focus', () => show(n)); n.addEventListener('blur', hide); });
-  window.addEventListener('scroll', hide, { passive: true });
+  const track = (ev) => { px = ev.clientX; py = ev.clientY; };
+  document.addEventListener('pointermove', track, { passive: true, capture: true });
+  nodes.forEach((n) => { n.addEventListener('pointerenter', (ev) => { track(ev); show(n); }); n.addEventListener('pointerleave', hide);
+    n.addEventListener('focus', () => { px = -1; show(n); }); n.addEventListener('blur', hide); });
+  // scrolling moves the bubbles under a resting pointer, and the browser then fires pointerenter again: hide and stay quiet
+  const onScroll = () => { hide(); quiet = performance.now() + 400; };
+  document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+  window.addEventListener('wheel', onScroll, { passive: true });
+  const io = new IntersectionObserver(([e]) => { inView = e.intersectionRatio > 0.25; if (!inView) hide(); }, { threshold: [0, 0.25, 0.5] });
+  io.observe(el);
   // moving bubbles/stamps can slip away under a resting pointer without a pointerleave: hide whenever the pointer is
   // anywhere that is not a story bubble, or leaves the stage / the window
-  const away = (ev) => { if (!tip.hidden && !(ev.target instanceof Element && ev.target.closest(sel) && el.contains(ev.target))) hide(); };
+  const away = (ev) => { const n = ev.target instanceof Element && el.contains(ev.target) ? ev.target.closest(sel) : null;
+    if (!n) { if (!tip.hidden) hide(); } else if (tip.hidden && ev.type === 'pointermove') show(n); };
   document.addEventListener('pointermove', away, { passive: true });
   document.addEventListener('pointerdown', away, { passive: true });
   el.addEventListener('pointerleave', hide);
@@ -83,7 +98,7 @@ function preview(el, chapters, sel) {
   window.addEventListener('blur', hide);
   const gone = new MutationObserver(() => { if (!el.isConnected) { hide(); } });
   gone.observe(document.body, { childList: true, subtree: true });
-  return () => { tip.remove(); window.removeEventListener('scroll', hide); document.removeEventListener('pointermove', away);
+  return () => { hide(); document.removeEventListener('pointermove', track, { capture: true }); tip.remove(); document.removeEventListener('scroll', onScroll, { capture: true }); window.removeEventListener('wheel', onScroll); io.disconnect(); document.removeEventListener('pointermove', away);
     document.removeEventListener('pointerdown', away); document.documentElement.removeEventListener('pointerleave', hide); window.removeEventListener('blur', hide); gone.disconnect(); };
 }
 
