@@ -2,9 +2,9 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210093553';
-import { reduced } from './map.js?v=20261210093553';
-import { main } from './ui.js?v=20261210093553';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210094053';
+import { reduced } from './map.js?v=20261210094053';
+import { main } from './ui.js?v=20261210094053';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },
@@ -125,9 +125,9 @@ export function fwChapter(map, setTip, alive, opts = {}) {
     mini.width = mw * DPR; mini.height = mh * DPR; mctx.setTransform(DPR * ms, 0, 0, DPR * ms, 0, 0);
     const surf = css('--surface', '#fff'), mAnim = [];
     const mPush = (n) => { if (!Gm) return; const k = n.id.split(':')[1];
-      if (n.lvl === 1 && Gm.kt[k]) mAnim.push({ kind: 'wash', p: Gm.kt[k], kt: n.r.kt, t0: t + 0.35, dur: 1.2 });
-      if (n.lvl === 2 && Gm.bez[k]) mAnim.push({ kind: 'bez', p: Gm.bez[k], kt: n.r.kt, t0: t + 0.3, dur: 0.8 });
-      if (n.lvl === 3 && Gm.gde[k]) mAnim.push({ kind: 'gde', p: Gm.gde[k], kt: n.r.kt, c: Gm.c[k], t0: t + 0.45 + Math.random() * 0.75, dur: 0.9 + Math.random() * 0.5 }); };   // latency: the ink follows the dot
+      if (n.lvl === 1 && Gm.kt[k]) mAnim.push({ kind: 'wash', p: Gm.kt[k], kt: n.r.kt, t0: t, dur: n.dur + 0.3 });
+      if (n.lvl === 2 && Gm.bez[k]) mAnim.push({ kind: 'bez', p: Gm.bez[k], kt: n.r.kt, t0: t, dur: n.dur });
+      if (n.lvl === 3 && Gm.gde[k]) mAnim.push({ kind: 'gde', p: Gm.gde[k], kt: n.r.kt, c: Gm.c[k], t0: t, dur: n.dur + 0.35 }); };   // starts with the launch, the ink settles just after the landing
     const mBake = (a) => {                                  // finished animation → permanent layer
       if (a.kind === 'wash') { mctx.fillStyle = ktCol(a.kt, 0.13, 60); mctx.fill(a.p); }
       if (a.kind === 'bez') { mctx.strokeStyle = ktCol(a.kt, 0.45, 40); mctx.lineWidth = 0.6 / ms; mctx.stroke(a.p); }
@@ -176,6 +176,7 @@ export function fwChapter(map, setTip, alive, opts = {}) {
       const dx = n.tx - n.fx, dy = n.ty - n.fy, dist = Math.hypot(dx, dy) || 1, side = (Math.random() - 0.5) * 0.9;
       n.cx = (n.fx + n.tx) / 2 - dy / dist * dist * side * 0.5; n.cy = (n.fy + n.ty) / 2 - dist * lift - 18 * Math.random();
       n.x = n.fx; n.y = n.fy;
+      mPush(n);                                       // the map is painted in sync: the brush starts when the Wappen or dot leaves home
     };
     const burst = (n, k, power, col) => {
       rings.push({ x: n.x, y: n.y, t0: t, col, r: 18 + power * 26 });
@@ -218,7 +219,7 @@ export function fwChapter(map, setTip, alive, opts = {}) {
         n.x = v * v * n.fx + 2 * v * e * n.cx + e * e * n.tx; n.y = v * v * n.fy + 2 * v * e * n.cy + e * e * n.ty;
         n.trail.push([n.x, n.y]); if (n.trail.length > [26, 18, 14, 10][n.lvl]) n.trail.shift();
         if (Math.random() < [1, 0.7, 0.45, 0.3][n.lvl]) deposit(n);
-        if (u >= 1) { n.st = 'land'; n.tl = t; n.x = n.tx; n.y = n.ty; if (n.lvl === 0) burst(n, 24, 0.35, '#ffd166'); mPush(n); }
+        if (u >= 1) { n.st = 'land'; n.tl = t; n.x = n.tx; n.y = n.ty; if (n.lvl === 0) burst(n, 24, 0.35, '#ffd166'); }
       }
       for (const p of sparks) { p.age += dt; p.vx *= 0.985; p.vy = p.vy * 0.985 + 140 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
       for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].age > sparks[i].life) sparks.splice(i, 1);
