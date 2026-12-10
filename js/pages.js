@@ -1,9 +1,9 @@
 // Themen overview, one Thema (list of questions + Swiss values), Favoriten, Daten & Methodik.
-import { S, val, mappe, setPrefs, prefs, shortName, fmtInt } from './store.js?v=20261210101326';
-import { indicatorCard, indicatorItem, indicatorGroupCard, groupOf } from './cards.js?v=20261210101326';
-import { exportItems } from './export.js?v=20261210101326';
-import { omnibox } from './search.js?v=20261210101326';
-import { esc, main, toast } from './ui.js?v=20261210101326';
+import { S, val, mappe, setPrefs, prefs, shortName, fmtInt } from './store.js?v=20261210101557';
+import { indicatorCard, indicatorItem, indicatorGroupCard, groupOf } from './cards.js?v=20261210101557';
+import { exportItems } from './export.js?v=20261210101557';
+import { omnibox } from './search.js?v=20261210101557';
+import { esc, main, toast } from './ui.js?v=20261210101557';
 
 export function themen() {
   main().innerHTML = `<div class="wrap page"><div class="page-head"><div><span class="eyebrow">Frage zuerst</span><h2>Themen und Fragen</h2></div></div>

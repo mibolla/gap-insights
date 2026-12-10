@@ -2,9 +2,9 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210101326';
-import { reduced } from './map.js?v=20261210101326';
-import { main } from './ui.js?v=20261210101326';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210101557';
+import { reduced } from './map.js?v=20261210101557';
+import { main } from './ui.js?v=20261210101557';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden', xlim: [0, 14], ylim: [-50, 250] },
@@ -290,31 +290,26 @@ export function fwChapter(map, setTip, alive, opts = {}) {
     const LV = [1, 2, 3].map((l) => N.filter((n) => n.lvl === l));
     const ST = [['Schweiz', ''], ['Kantone', fmtInt(LV[0].length)], ['Bezirke', fmtInt(LV[1].length)], ['Gemeinden', fmtInt(LV[2].length)]];
     const amber = '#f2a541';
-    const stages = () => {
-      const xa = Math.max(L - 40 + titleW + 44, W * 0.42), xb = R - 6, y = 17;
-      if (xb - xa < 260) return;
+    const stages = () => {                                     // lean: four dots on a line, names below; amber = done, glowing head = now
+      const xa = Math.max(L - 40 + titleW + 40, W * 0.5), xb = R - 4, y = 16;
+      if (xb - xa < 220) return;
       const xs = ST.map((_, i) => xa + (xb - xa) * i / (ST.length - 1));
       const prog = [ch.st === 'wait' ? 0 : ch.st === 'fly' ? 0.5 : 1, ...LV.map((a) => a.length ? a.filter((n) => n.st !== 'wait').length / a.length : 1)];
       const landed = [ch.st === 'land' || ch.st === 'burst', ...LV.map((a) => a.every((n) => n.st === 'land' || n.st === 'burst'))];
+      const cur = landed.findIndex((d) => !d);                    // stage happening now (-1 = finished)
       ctx.save(); ctx.lineCap = 'round';
-      for (let i = 1; i < ST.length; i++) {                      // segment i = ignition i
-        const a = xs[i - 1] + 9, b = xs[i] - 9, p = prog[i];
-        ctx.strokeStyle = line; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke();
-        if (p > 0) { ctx.strokeStyle = amber; ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(a + (b - a) * p, y); ctx.stroke(); }
-        if (p > 0 && p < 1) { const hx = a + (b - a) * p, gl = 0.6 + 0.4 * Math.sin(t * 12);
-          ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,200,90,${0.5 * gl})`; ctx.beginPath(); ctx.arc(hx, y, 6, 0, 6.283); ctx.fill();
-          ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(hx, y, 2.2, 0, 6.283); ctx.fill(); }
-        ctx.font = `${p > 0 && p < 1 ? 800 : 600} 9px system-ui, sans-serif`; ctx.textAlign = 'center';
-        ctx.fillStyle = p > 0 && p < 1 ? amber : faint; ctx.fillText(`✷ ${i}. Zündung`, (a + b) / 2, y - 7);
-      }
-      ST.forEach(([lab, cnt], i) => {
-        const done = landed[i], now = !done && prog[i] > 0, x = xs[i];
-        if (now) { ctx.strokeStyle = amber; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 6); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 9.5, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
-        ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283);
-        if (done) { ctx.fillStyle = i === 0 ? '#d62828' : amber; ctx.fill(); }
-        else { ctx.fillStyle = css('--surface', '#fff'); ctx.fill(); ctx.strokeStyle = now ? amber : faint; ctx.lineWidth = 1.5; ctx.stroke(); }
-        ctx.font = `${done || now ? 700 : 500} 10px system-ui, sans-serif`; ctx.textAlign = i === 0 ? 'left' : i === ST.length - 1 ? 'right' : 'center';
-        ctx.fillStyle = done || now ? ink : faint; ctx.fillText(cnt ? `${cnt} ${lab}` : lab, i === 0 ? x - 6 : i === ST.length - 1 ? x + 6 : x, y + 20);
+      ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xs[0], y); ctx.lineTo(xs[3], y); ctx.stroke();
+      for (let i = 1; i < ST.length; i++) { const p = prog[i]; if (p <= 0) continue;
+        const hx = xs[i - 1] + (xs[i] - xs[i - 1]) * p;
+        ctx.strokeStyle = amber; ctx.beginPath(); ctx.moveTo(xs[i - 1], y); ctx.lineTo(hx, y); ctx.stroke();
+        if (p < 1) { ctx.fillStyle = `rgba(242,165,65,${0.35 + 0.25 * Math.sin(t * 10)})`; ctx.beginPath(); ctx.arc(hx, y, 4.5, 0, 6.283); ctx.fill(); } }
+      ST.forEach(([lab], i) => {
+        const done = landed[i], now = i === cur, x = xs[i];
+        ctx.beginPath(); ctx.arc(x, y, now ? 4.5 : 3.5, 0, 6.283);
+        if (done) { ctx.fillStyle = amber; ctx.fill(); }
+        else { ctx.fillStyle = css('--surface', '#fff'); ctx.fill(); ctx.strokeStyle = now ? amber : faint; ctx.lineWidth = 1.4; ctx.stroke(); }
+        ctx.font = `${now ? 700 : 500} 10px system-ui, sans-serif`; ctx.textAlign = i === 0 ? 'left' : i === ST.length - 1 ? 'right' : 'center';
+        ctx.fillStyle = now ? amber : done ? ink : faint; ctx.fillText(lab, i === 0 ? x - 4 : i === ST.length - 1 ? x + 4 : x, y + 17);
       });
       ctx.restore();
     };
