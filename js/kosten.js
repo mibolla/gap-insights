@@ -6,9 +6,9 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210024313';
-import { reduced } from './map.js?v=20261210024313';
-import { main } from './ui.js?v=20261210024313';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210024905';
+import { reduced } from './map.js?v=20261210024905';
+import { main } from './ui.js?v=20261210024905';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
@@ -113,7 +113,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     if (reduced()) { STOPS.forEach((st) => { y = st; setCircle(st); }); rerank(Y1); draw(Y1); pauseText(Y1); return reset; }
     loop(my, (dt) => {
       if (run) {
-        if (stopAt !== null) { hold += dt; if (hold > STOP + (stopAt === Y1 ? 2.5 : 0)) { hold = 0; if (stopAt === Y1) { reset(); return; } stopAt = null; shown = null; unpause(); } }
+        if (stopAt !== null) { if (stopAt === Y1) return false; hold += dt; if (hold > STOP) { hold = 0; stopAt = null; shown = null; unpause(); } }
         else { const nxt = STOPS.find((st) => st > y + 1e-6); y = Math.min(Y1, y + dt * SPEED); if (nxt !== undefined && y >= nxt) { y = nxt; stopAt = nxt; hold = 0; rerank(y); draw(y); setCircle(nxt); pauseText(nxt); return; } }
       }
       if (stopAt === null) { const k = Math.round(y * 20); if (k !== shown) { shown = k; const r = Math.floor(y * 2); if (r !== lastRank) { lastRank = r; rerank(y); unpause(); } draw(y); } }
@@ -189,7 +189,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     draw(y);
     loop(my, (dt) => {
       if (run) {
-        if (stopAt !== null) { hold += dt; if (hold > STOP + (stopAt === Y1 ? 2.5 : 0)) { hold = 0; if (stopAt === Y1) y = Y0; stopAt = null; } }
+        if (stopAt !== null) { if (stopAt === Y1) return false; hold += dt; if (hold > STOP) { hold = 0; stopAt = null; } }
         else { const nxt = STOPS.find((s) => s > y + 1e-6); y = Math.min(Y1, y + dt * SPEED); if (nxt !== undefined && y >= nxt) { y = nxt; stopAt = nxt; hold = 0; draw(y, nxt); return; } }
       }
       if (stopAt === null) draw(y);
@@ -222,9 +222,9 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
   };
 
   // ---------------------------------------------------------------- control
-  let restartRace = null;
+  let restartRace = null, cur = 0;
   const go = async (st) => {
-    const my = ++gen; D = D || await load(); if (!live(my)) return;
+    cur = st || 0; const my = ++gen; D = D || await load(); if (!live(my)) return;
     size(); ov.innerHTML = '';
     if (st === 1) perspective(my); else if (st === 2) example(my); else restartRace = race(my);
   };
@@ -235,7 +235,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
   setTimeout(() => {
     const b = q('play'), rs = q('restart');
     if (b) { b.textContent = run ? 'Pause' : 'Abspielen'; b.onclick = () => { run = !run; b.textContent = run ? 'Pause' : 'Abspielen'; }; }
-    if (rs) rs.onclick = () => { run = true; if (b) b.textContent = 'Pause'; if (restartRace && gen) go(0); };
+    if (rs) rs.onclick = () => { run = true; if (b) b.textContent = 'Pause'; go(cur); };
   }, 0);
   const sw = GCOL.map((c, i) => `<span class="kr-sw" style="background:${c}"></span>${['unter +20 %', '+20 bis +40 %', '+40 bis +60 %', 'über +60 %'][i]}`).join(' ');
   const rim = [2015, 2025, 2035, 2045].map((yr) => `<span class="kr-rim y${yr}"></span>${yr}${yr <= 2025 ? '*' : ''}`).join(' ');

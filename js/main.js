@@ -1,12 +1,12 @@
 // Boot, router and top bar.
-import { S, loadAll, isPro, setMode, applyMode } from './store.js?v=20261210024313';
-import { chartTheme } from './cards.js?v=20261210024313';
-import * as landing from './landing.js?v=20261210024313';
-import * as gemeinde from './gemeinde.js?v=20261210024313';
-import * as frage from './frage.js?v=20261210024313';
-import * as pages from './pages.js?v=20261210024313';
-import { omnibox } from './search.js?v=20261210024313';
-import { main } from './ui.js?v=20261210024313';
+import { S, loadAll, isPro, setMode, applyMode } from './store.js?v=20261210024905';
+import { chartTheme } from './cards.js?v=20261210024905';
+import * as landing from './landing.js?v=20261210024905';
+import * as gemeinde from './gemeinde.js?v=20261210024905';
+import * as frage from './frage.js?v=20261210024905';
+import * as pages from './pages.js?v=20261210024905';
+import { omnibox } from './search.js?v=20261210024905';
+import { main } from './ui.js?v=20261210024905';
 
 /** Basis | Experte switch in the top bar: theme, chart colours, then the current view is drawn again */
 function wireMode() {
