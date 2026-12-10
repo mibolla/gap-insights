@@ -6,9 +6,9 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210093152';
-import { reduced } from './map.js?v=20261210093152';
-import { main } from './ui.js?v=20261210093152';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210093326';
+import { reduced } from './map.js?v=20261210093326';
+import { main } from './ui.js?v=20261210093326';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
@@ -273,7 +273,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     ov.innerHTML = `<defs><clipPath id="krClip"><rect class="rv" x="${x0}" y="0" width="0" height="${H}"/></clipPath></defs>
       <g class="kr-ex"><image href="${wappen('GDE:261')}" x="${x0}" y="12" width="26" height="30"/><text class="hd big" x="${x0 + 34}" y="32">${B.name}: CHF pro Einwohner/in ${Y0}–${Y1}</text>
       <g class="ax">${ticks.map((t) => `<line x1="${x0}" x2="${x1}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${x0 - 6}" y="${sy(t) + 4}" text-anchor="end">${fmtInt(t)}</text>`).join('')}
-        ${[2015, 2020, 2025, 2030, 2035, 2040, 2045].filter((t) => t >= Y0 && t <= Y1).map((t) => `<text x="${sx(t)}" y="${y0 + 16}" text-anchor="middle">${t}</text>`).join('')}<line class="v25" x1="${sx(B.obs_to || 2025)}" x2="${sx(B.obs_to || 2025)}" y1="${y1}" y2="${y0}"/><text class="note" x="${sx(B.obs_to || 2025) - 6}" y="${y1 + 12}" text-anchor="end">geschätzt</text><text class="note" x="${sx(B.obs_to || 2025) + 6}" y="${y1 + 12}">Projektion</text></g>
+        ${[2015, 2020, 2025, 2030, 2035, 2040, 2045].filter((t) => t >= Y0 && t <= Y1).map((t) => `<text x="${sx(t)}" y="${y0 + 16}" text-anchor="middle">${t}</text>`).join('')}<rect class="est" x="${sx(Y0)}" y="${y1}" width="${sx(B.obs_to || 2025) - sx(Y0)}" height="${y0 - y1}"/><line class="v25" x1="${sx(B.obs_to || 2025)}" x2="${sx(B.obs_to || 2025)}" y1="${y1}" y2="${y0}"/><text class="note" x="${sx(B.obs_to || 2025) - 6}" y="${y1 + 12}" text-anchor="end">geschätzt</text><text class="note" x="${sx(B.obs_to || 2025) + 6}" y="${y1 + 12}">Projektion</text></g>
       <g clip-path="url(#krClip)"><path class="band" d="${band}"/><path class="chx" d="${ln(chv)}"/><path class="bas" d="${ln(B.basis)}"/></g>
       <g class="ends"><text class="e hi" x="${sx(Y1) + 8}" y="${sy(e(B.hoch)) + 4}">hoch ${fmtInt(Math.round(e(B.hoch)))}</text>
         <text class="e bs" x="${sx(Y1) + 8}" y="${sy(e(B.basis)) + 4}">Basis ${fmtInt(Math.round(e(B.basis)))}</text>
@@ -300,7 +300,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
       <text class="hd big" x="${x0 + 34}" y="32">${V.name}: Pflegekosten des ganzen Systems nach Zahler, ${Y0}–${Y1} (Mio. CHF)</text>
       <g class="ax">${ticks.map((t) => `<line x1="${x0}" x2="${x1}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${x0 - 6}" y="${sy(t) + 4}" text-anchor="end">${fmtInt(t)}</text>`).join('')}
         ${[2015, 2025, 2035, 2045].map((t) => `<text x="${sx(t)}" y="${y0 + 16}" text-anchor="middle">${t}</text>`).join('')}
-        <line class="v25" x1="${sx(V.obs_to)}" x2="${sx(V.obs_to)}" y1="${y1}" y2="${y0}"/><text class="note" x="${sx(V.obs_to) - 6}" y="${y1 + 12}" text-anchor="end">geschätzt</text><text class="note" x="${sx(V.obs_to) + 6}" y="${y1 + 12}">Projektion</text></g>
+        <rect class="est" x="${sx(Y0)}" y="${y1}" width="${sx(V.obs_to) - sx(Y0)}" height="${y0 - y1}"/><line class="v25" x1="${sx(V.obs_to)}" x2="${sx(V.obs_to)}" y1="${y1}" y2="${y0}"/><text class="note" x="${sx(V.obs_to) - 6}" y="${y1 + 12}" text-anchor="end">geschätzt</text><text class="note" x="${sx(V.obs_to) + 6}" y="${y1 + 12}">Projektion</text></g>
       <g clip-path="url(#krVClip)">${VL.map(([k], j) => `<path class="ar" data-j="${j}"/>`).join('')}<path class="gl"/></g>
       <g class="ends">${VL.map(([k, lab, col], j) => `<g class="en" data-j="${j}"><rect width="10" height="10" rx="2" fill="${col}"/><text x="14" y="9"></text></g>`).join('')}
         <text class="tt" x="${sx(Y1) + 10}"></text></g></g>`;

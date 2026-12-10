@@ -1261,3 +1261,7 @@ button.ch-go { border: 0; background: none; padding: 0; cursor: pointer; font: i
 .kr-kvbar .yb.on { background: #1b67b2; color: #fff; } .kr-kvbar .yb.on small { color: rgba(255,255,255,.85); }
 .kr-kvbar .yb:focus-visible, .kr-kvbar .lg:focus-visible { outline: 2px solid #1b67b2; outline-offset: 1px; }
 .kr-kvbar .hint { font-style: italic; }
+/* Grenze geschätzt | Projektion 2025 deutlicher */
+.kr-ex .est, .kr-voll .est { fill: color-mix(in srgb, var(--ink) 6%, transparent); }
+.kr-ex .v25, .kr-voll .v25 { stroke: var(--ink) !important; stroke-opacity: .55; stroke-width: 1.4px; stroke-dasharray: 5 3; }
+.kr-ex .note, .kr-voll .note { font-size: 11px !important; font-weight: 700; fill: var(--ink) !important; opacity: .75; }
