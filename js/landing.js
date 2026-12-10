@@ -1,5 +1,5 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261210020421';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261210023032';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -7,15 +7,16 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261210020421';
-import { omnibox } from './search.js?v=20261210020421';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261210020421';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261210020421';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261210020421';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261210020421';
-import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261210020421';
-import { esc, main } from './ui.js?v=20261210020421';
-import { loadProg, pval, roundProg } from './prog.js?v=20261210020421';
+import { createMap, legendHTML, reduced } from './map.js?v=20261210023032';
+import { omnibox } from './search.js?v=20261210023032';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261210023032';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261210023032';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261210023032';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261210023032';
+import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261210023032';
+import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261210023032';
+import { esc, main } from './ui.js?v=20261210023032';
+import { loadProg, pval, roundProg } from './prog.js?v=20261210023032';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
@@ -91,6 +92,11 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
     thema: 'inanspruchnahme', q: 'plaetze', cap: `Heimbewohnende nach Wohnkanton und Kanton des Heims, ${MB.y1}`, steps: flowsSteps(MB.y0, MB.y1), ctl: {} };
   mobCh.map = (m, t, alive) => flowsChapter(m, t, alive, { ctl: mobCh.ctl, initStep: () => mobCh.s || 0,
     scope: document.getElementById('story'), legendEl: () => document.getElementById('storyLegend') });
+  const KK = M.kosten || null;
+  const kostCh = KK ? { id: 'kosten', title: 'Das Pflegekosten-Rennen der Kantone', big: `CHF ${fmtInt(Math.round(KK.ch1))}`,
+    text: `kosten Pflegeheime und Spitex die Gemeinden ${KK.y1} pro Einwohnerin und Einwohner in der Schweiz – ${KK.y0} waren es CHF ${fmtInt(Math.round(KK.ch0))}. Die Kantone laufen um die Wette: Wer liegt vorne, wer holt auf? Alle zehn Jahre hält das Rennen an und zeigt, wie stark jeder Kanton in den letzten zehn Jahren zugelegt hat. Die rote Linie ist die Schweiz.`,
+    extra: kostenExtra, src: KK.src, thema: 'inanspruchnahme', q: 'plaetze', cap: `Pflegekosten der Gemeinden pro Einwohner/in nach Kanton, ${KK.y0}–${KK.y1}`, steps: kostenSteps(), ctl: {} } : null;
+  if (kostCh) kostCh.map = (m, t, alive) => kostenChapter(m, t, alive, { scope: document.getElementById('story'), ctl: kostCh.ctl, initStep: () => kostCh.s || 0 });
   const chapters = [
     { n: 'Story 1', title: 'Älter werden', big: `${plusMinus(ch('g80'))} %`, text: `So stark ist die Zahl der Menschen ab 80 Jahren in der Schweiz von ${y0} bis ${y1} gewachsen. Der Anteil der Menschen ab 65 beträgt heute ${fmt(ch('a65'), 'a65')} %. Die Karte zeigt den Anteil der über 80-Jährigen in jeder Gemeinde.`,
       src: `BFS STATPOP ${y0}–${y1}`, map: (m, t) => colourBy(m, 'a80', 'gde', t), thema: 'alter', q: 'entwicklung', cap: `Anteil der Menschen ab 80 Jahren, ${y1}` },
@@ -122,6 +128,7 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
       text: `Menschen ab 80 werden 2040 in der Schweiz leben – gemäss BFS-Referenzszenario (mittel), heute sind es ${fmtInt(Math.round(M.prog_ch.mittel.b80['2024'] / 1000) * 1000)}. Die Karte zeigt die erwartete Zunahme bis 2040 in jeder Gemeinde. Jede Prognose nennt ihr Modell und ihre Variante.`,
       src: 'BFS-Szenarien 2025–2055, regionalisiert (HSLU)', map: (m, t, alive) => colourProg(m, 'p_b80', 2040, 'Zunahme 80+ 2024–2040', t, alive),
       thema: 'alter', q: 'zukunft80', cap: 'Zunahme der Menschen ab 80 bis 2040, BFS mittel (in %)' },
+    ...(kostCh ? [kostCh] : []),
   ];
 
   const EXP = window.GAP_EXPORT || null;

@@ -1100,3 +1100,69 @@ button.ch-go { border: 0; background: none; padding: 0; cursor: pointer; font: i
 .choice-card .ch-row.q { grid-template-columns: 20px 1fr auto; font-size: .92rem; line-height: 1.35; }
 .choice-card .ch-row .qm { width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 14%, transparent); color: var(--acc); font-weight: 700; font-size: .75rem; display: grid; place-items: center; }
 .choice-card .ch-go, .choice-card .ch-more > summary { color: var(--acc); }
+
+/* Story «Pflegekosten-Rennen» (js/kosten.js) */
+.map .kr-race { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.map.kr-mode > svg:not(.kr-race) { opacity: .06; transition: opacity .6s ease; }
+.map.kr-mode .map-ctrl { display: none; }
+.kr-race .row { transition: transform .45s ease; }
+.kr-race .row .bar { fill: #4f86c0; transition: fill .4s; }
+.kr-race .row.stopped .bar { fill: #9fbfe0; }
+.kr-race .row .gh { transition: width .4s ease; }
+.kr-race .row .ab { font-weight: 600; fill: var(--ink, #1f2a33); }
+.kr-race .row .val { fill: var(--faint); font-variant-numeric: tabular-nums; }
+.kr-race .row .gr { fill: #b4560f; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kr-race .hd { font-size: 11px; font-weight: 600; fill: var(--faint); }
+.kr-race .stop { font-size: 13px; font-weight: 700; fill: #b4560f; }
+.kr-race .yr { font-size: 26px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.kr-race .yr .yr-s { font-size: 11px; font-weight: 600; fill: var(--faint); }
+.kr-race .ax line { stroke: var(--line, #e3e8ee); stroke-width: 1px; }
+.kr-race .ax text { font-size: 10px; fill: var(--faint); }
+.kr-race .ch .cl { stroke: #d62828; stroke-width: 2px; stroke-dasharray: 4 3; }
+.kr-race .ch .pin rect { fill: #d62828; }
+.kr-race .ch .pin text { fill: #fff; font-size: 11px; font-weight: 600; }
+.kr-leg { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.kr-leg .kr-sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 3px; vertical-align: -2px; }
+.kr-leg .kr-ch i { display: inline-block; width: 16px; border-top: 2px dashed #d62828; margin-right: 4px; vertical-align: 3px; }
+.kr-ctrl { display: flex; gap: 8px; margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .kr-race .row, .kr-race .row .gh { transition: none; } }
+/* Pflegekosten-Rennen: Perspektivwechsel (100 Personen → Summe → Personen ab 80) und Linienrennen */
+.kr-pp .pp path { fill: #8fb3d9; transform-box: fill-box; transform-origin: center; opacity: 0; }
+.kr-pp.in .pp path { animation: krPop .5s cubic-bezier(.3,1.6,.5,1) var(--d) forwards; }
+@keyframes krPop { 0% { opacity: 0; transform: scale(.2) translateY(6px); } 100% { opacity: 1; transform: scale(1); } }
+.kr-pp.sel .pp:not(.o80) path { fill: #d5dde5; transition: fill .8s ease; }
+.kr-pp.sel .pp.o80 path { fill: #e8701a; animation: krWave 1.1s ease-in-out infinite; animation-delay: var(--d); opacity: 1; }
+@keyframes krWave { 0%, 100% { transform: scale(1) translateY(0); } 50% { transform: scale(1.35) translateY(-3px); } }
+.kr-pp .cap { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.kr-pp .coin { fill: #f2b705; stroke: #b98a00; stroke-width: .8px; opacity: 0; animation: krFly 1.1s cubic-bezier(.5,0,.5,1) forwards; }
+.kr-pp .coin.out { fill: #e8701a; stroke: #b4560f; }
+@keyframes krFly { 0% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.5); } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1); } }
+.kr-pp .pile .glow { fill: #f2b705; opacity: .35; }
+.kr-pp.split .pile .glow { fill: #e8701a; }
+.kr-pp .pile .sum { font-size: 24px; font-weight: 800; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.kr-pp .pile .sub { font-size: 13px; font-weight: 600; fill: #b4560f; }
+.kr-pp .ripple { fill: none; stroke: #e8701a; stroke-width: 3px; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.kr-pp .ripple.go { animation: krRipple 1.2s ease-out forwards; }
+@keyframes krRipple { 0% { transform: scale(.02); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+.kr-pp.away { animation: krAway 1.1s ease forwards; }
+@keyframes krAway { to { opacity: 0; transform: scale(.96); } }
+.kr-race .ripple2 { fill: var(--surface, #fff); opacity: 1; pointer-events: none; transform-box: fill-box; transform-origin: center; transition: transform 1.2s cubic-bezier(.6,0,.3,1), opacity 1.3s ease; }
+.kr-race .ripple2.go { transform: scale(0); opacity: 0; }
+.kr-ln .kt { fill: none; stroke: #c5d3e0; stroke-width: 1.4px; }
+.kr-ln .kt:hover { stroke: var(--ink); stroke-width: 2.4px; }
+.kr-ln .chl { fill: none; stroke: #d62828; stroke-width: 3.5px; }
+.kr-ln .chd { fill: #d62828; }
+.kr-ln .chv { font-size: 13px; font-weight: 700; fill: #d62828; }
+.kr-ln .v25, .kr-ex .v25 { stroke: var(--faint); stroke-dasharray: 3 3; }
+.kr-ln .ax line, .kr-ex .ax line { stroke: var(--line, #e3e8ee); }
+.kr-ln .ax text, .kr-ex .ax text { font-size: 10px; fill: var(--faint); }
+.kr-ln .hd, .kr-ex .hd, .kr-pp .hd { font-size: 12px; font-weight: 600; fill: var(--faint); }
+.kr-ex .hd.big { font-size: 15px; fill: var(--ink); }
+.kr-ex .band { fill: #4f86c0; opacity: .22; }
+.kr-ex .bas { fill: none; stroke: #1b67b2; stroke-width: 3.5px; }
+.kr-ex .chx { fill: none; stroke: #d62828; stroke-width: 2px; stroke-dasharray: 5 4; }
+.kr-ex .ends { transition: opacity .6s ease; }
+.kr-ex .e { font-size: 12px; font-weight: 600; } .kr-ex .e.bs { fill: #1b67b2; font-weight: 700; } .kr-ex .e.hi, .kr-ex .e.lo { fill: #5b8bbf; } .kr-ex .e.ch { fill: #d62828; }
+@media (prefers-reduced-motion: reduce) { .kr-pp .pp path, .kr-pp .coin, .kr-pp.sel .pp.o80 path { animation: none; opacity: 1; } }
+.kr-pp .l80 rect { fill: #e8701a; } .kr-pp .l80 text { fill: #fff; font-size: 11px; font-weight: 700; }
+.kr-pp .l80 { animation: krPop .5s cubic-bezier(.3,1.6,.5,1) both; }
