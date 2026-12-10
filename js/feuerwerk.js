@@ -2,9 +2,9 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210093450';
-import { reduced } from './map.js?v=20261210093450';
-import { main } from './ui.js?v=20261210093450';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210093553';
+import { reduced } from './map.js?v=20261210093553';
+import { main } from './ui.js?v=20261210093553';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },

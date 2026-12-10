@@ -6,9 +6,9 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210093450';
-import { reduced } from './map.js?v=20261210093450';
-import { main } from './ui.js?v=20261210093450';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210093553';
+import { reduced } from './map.js?v=20261210093553';
+import { main } from './ui.js?v=20261210093553';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
