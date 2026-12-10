@@ -2,9 +2,9 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210095255';
-import { reduced } from './map.js?v=20261210095255';
-import { main } from './ui.js?v=20261210095255';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210100249';
+import { reduced } from './map.js?v=20261210100249';
+import { main } from './ui.js?v=20261210100249';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },
@@ -103,7 +103,7 @@ export function fwChapter(map, setTip, alive, opts = {}) {
     bctx.fillStyle = ink; bctx.font = '600 11.5px system-ui, sans-serif'; bctx.textAlign = 'right';
     bctx.fillText(`${mx.short}${mx.unit === '%' ? ' (%)' : ` (${mx.unit})`}, ${mx.jahr} →`, R, B + 32);
     bctx.textAlign = 'left'; bctx.fillText(`↑ ${my_.short}${my_.unit === '%' ? ' (%)' : ` (${my_.unit})`}, ${my_.jahr}`, L - 40, T - 10);
-    bctx.font = '700 15px system-ui, sans-serif'; bctx.fillText(D.title, L - 40, 22);
+    bctx.font = '700 15px system-ui, sans-serif'; bctx.fillText(D.title, L - 40, 22); const titleW = bctx.measureText(D.title).width;
 
     // nodes
     const N = []; const byId = new Map();
@@ -280,9 +280,42 @@ export function fwChapter(map, setTip, alive, opts = {}) {
       }
       ctx.globalAlpha = 1;
       mDraw();
+      stages();
       if (hover) { ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hover.x, hover.y, hover.lvl === 3 ? hover.sz + 4 : hover.sz / 2 + 4, 0, 6.283); ctx.stroke(); }
     };
 
+    // ---- orientation: the three ignitions Schweiz → Kantone → Bezirke → Gemeinden (done · now · still to come)
+    const LV = [1, 2, 3].map((l) => N.filter((n) => n.lvl === l));
+    const ST = [['Schweiz', ''], ['Kantone', fmtInt(LV[0].length)], ['Bezirke', fmtInt(LV[1].length)], ['Gemeinden', fmtInt(LV[2].length)]];
+    const amber = '#f2a541';
+    const stages = () => {
+      const xa = Math.max(L - 40 + titleW + 44, W * 0.42), xb = R - 6, y = 17;
+      if (xb - xa < 260) return;
+      const xs = ST.map((_, i) => xa + (xb - xa) * i / (ST.length - 1));
+      const prog = [ch.st === 'wait' ? 0 : ch.st === 'fly' ? 0.5 : 1, ...LV.map((a) => a.length ? a.filter((n) => n.st !== 'wait').length / a.length : 1)];
+      const landed = [ch.st === 'land' || ch.st === 'burst', ...LV.map((a) => a.every((n) => n.st === 'land' || n.st === 'burst'))];
+      ctx.save(); ctx.lineCap = 'round';
+      for (let i = 1; i < ST.length; i++) {                      // segment i = ignition i
+        const a = xs[i - 1] + 9, b = xs[i] - 9, p = prog[i];
+        ctx.strokeStyle = line; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke();
+        if (p > 0) { ctx.strokeStyle = amber; ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(a + (b - a) * p, y); ctx.stroke(); }
+        if (p > 0 && p < 1) { const hx = a + (b - a) * p, gl = 0.6 + 0.4 * Math.sin(t * 12);
+          ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,200,90,${0.5 * gl})`; ctx.beginPath(); ctx.arc(hx, y, 6, 0, 6.283); ctx.fill();
+          ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(hx, y, 2.2, 0, 6.283); ctx.fill(); }
+        ctx.font = `${p > 0 && p < 1 ? 800 : 600} 9px system-ui, sans-serif`; ctx.textAlign = 'center';
+        ctx.fillStyle = p > 0 && p < 1 ? amber : faint; ctx.fillText(`✷ ${i}. Zündung`, (a + b) / 2, y - 7);
+      }
+      ST.forEach(([lab, cnt], i) => {
+        const done = landed[i], now = !done && prog[i] > 0, x = xs[i];
+        if (now) { ctx.strokeStyle = amber; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 6); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 9.5, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
+        ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283);
+        if (done) { ctx.fillStyle = i === 0 ? '#d62828' : amber; ctx.fill(); }
+        else { ctx.fillStyle = css('--surface', '#fff'); ctx.fill(); ctx.strokeStyle = now ? amber : faint; ctx.lineWidth = 1.5; ctx.stroke(); }
+        ctx.font = `${done || now ? 700 : 500} 10px system-ui, sans-serif`; ctx.textAlign = i === 0 ? 'left' : i === ST.length - 1 ? 'right' : 'center';
+        ctx.fillStyle = done || now ? ink : faint; ctx.fillText(cnt ? `${cnt} ${lab}` : lab, i === 0 ? x - 6 : i === ST.length - 1 ? x + 6 : x, y + 20);
+      });
+      ctx.restore();
+    };
     const reducedRun = () => { N.forEach((n) => { n.x = n.tx; n.y = n.ty; n.st = n.kids.length ? 'burst' : 'land'; n.tb = -9; n.tl = -9; }); t = 99; tDone = 0; done = true; N.forEach((n) => { mPush(n); }); mAnim.splice(0).forEach(mBake); draw(); };
     if (reduced()) { reducedRun(); }
     else {
