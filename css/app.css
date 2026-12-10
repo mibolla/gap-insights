@@ -1217,3 +1217,20 @@ button.ch-go { border: 0; background: none; padding: 0; cursor: pointer; font: i
 .kr-voll .gl { fill: none; stroke: #0e3f70; stroke-width: 2.5px; }
 .kr-voll .en { transition: opacity .5s ease; } .kr-voll .en text { font-size: 11px; font-weight: 600; fill: var(--ink); }
 .kr-voll .tt { font-size: 13px; font-weight: 800; fill: var(--ink); }
+/* Pflegekosten-Rennen: ganze Rechnung im Kantonsvergleich */
+.kr-voll { transition: opacity 1s ease; } .kr-voll.dimout .ar, .kr-voll.dimout .gl { opacity: .25 !important; transition: opacity .8s ease; }
+.kr-voll.gone { opacity: 0; }
+.kr-kv .hd.big { font-size: 15px; font-weight: 700; fill: var(--ink); }
+.kr-kv.intro .rows, .kr-kv.intro .ax, .kr-kv.intro .leg { opacity: 0; }
+.kr-kv .rows, .kr-kv .ax, .kr-kv .leg { transition: opacity .6s ease; }
+.kr-kv .row { transition: transform .5s ease, opacity .3s; }
+.kr-kv .row .ab { font-size: 11px; font-weight: 600; fill: var(--ink); } .kr-kv .chrow .ab, .kr-kv .zrow .ab { font-weight: 800; }
+.kr-kv .chrow .ab, .kr-kv .chrow .tv { fill: #d62828; }
+.kr-kv .sg { stroke: var(--surface, #fff); stroke-width: .6px; }
+.kr-kv .tv { font-size: 10.5px; font-weight: 700; fill: var(--ink); }
+.kr-kv .ax line { stroke: var(--line, #e3e8ee); } .kr-kv .ax text { font-size: 10px; fill: var(--faint); }
+.kr-kv .lg { cursor: pointer; } .kr-kv .lg text { font-size: 11px; fill: var(--faint); font-weight: 600; }
+.kr-kv .lg.on text { fill: var(--ink); font-weight: 800; text-decoration: underline; }
+.kr-kv .yb { cursor: pointer; } .kr-kv .yb rect { fill: var(--surface, #fff); stroke: var(--line, #ccd); } .kr-kv .yb text { font-size: 11px; font-weight: 700; fill: var(--faint); }
+.kr-kv .yb.on rect { fill: var(--ink); stroke: var(--ink); } .kr-kv .yb.on text { fill: var(--surface, #fff); }
+.kr-kv .lg:focus-visible, .kr-kv .yb:focus-visible { outline: 2px solid #1b67b2; }
