@@ -6,9 +6,9 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210024905';
-import { reduced } from './map.js?v=20261210024905';
-import { main } from './ui.js?v=20261210024905';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210025927';
+import { reduced } from './map.js?v=20261210025927';
+import { main } from './ui.js?v=20261210025927';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
@@ -51,7 +51,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
   // ---------------------------------------------------------------- step 0: bubble race CHF pro Einwohner/in (style of the GAP-Planungstool slide)
   // Schweiz pinned on top, Kantone sorted by the current value. A line runs from 2015 to the current value (runner dot);
   // at 2015 and every ten years a circle is set: rim = year, fill and area = growth in the last ten years; «+xx %» during the pause.
-  const race = (my) => {
+  const race = (my, final = false) => {
     const Y = D.years, Y0 = Y[0], Y1 = Y[Y.length - 1], ids = Object.keys(D.kt), rows_ = ['CH', ...ids], nr = rows_.length;
     const ser = (k) => (k === 'CH' ? D.ch : D.kt[k]);
     const all = rows_.flatMap((k) => ser(k));
@@ -110,6 +110,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     const reset = () => { y = Y0; stopAt = null; hold = 0; shown = null; G.forEach((g) => { g.querySelector('.cs').innerHTML = ''; g.querySelector('.gr').textContent = ''; });
       ov.querySelector('.ylab').innerHTML = ''; rerank(y); draw(y); setCircle(Y0); unpause(); };
     reset();
+    if (final) { STOPS.forEach((st) => { y = st; setCircle(st); }); rerank(Y1); draw(Y1); ov.querySelector('.kr-bub').classList.add('final'); return reset; }
     if (reduced()) { STOPS.forEach((st) => { y = st; setCircle(st); }); rerank(Y1); draw(Y1); pauseText(Y1); return reset; }
     loop(my, (dt) => {
       if (run) {
@@ -145,7 +146,22 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
         [...old].forEach((i, k) => { for (let c = 0; c < 8; c++) coin(pile, pos(i), k * 0.1 + c * 0.05, 'out'); }); ov.querySelector('.kr-pp').classList.add('split');
         setTimeout(() => { if (!live(my)) return; const g = ov.querySelector('.lab80'); if (g) g.innerHTML = [...old].map((i) => { const [x, y] = pos(i); return `<g class="l80" transform="translate(${x} ${y - cw * 0.55})"><rect x="-30" y="-11" width="60" height="18" rx="9"/><text y="3" text-anchor="middle">${fmtInt(Math.round(p80))}</text></g>`; }).join(''); }, 1400); }],
       [7.6, () => { ov.querySelector('.ripple').classList.add('go'); ov.querySelector('.kr-pp').classList.add('away'); }],
-      [8.8, () => lines(my)]];
+      [8.7, () => { race(my, true); ov.querySelector('.kr-bub').classList.add('bub-in'); cap2('Zurück zum Rennen: die Kreise 2015 bis 2045 in CHF pro Einwohner/in'); }],
+      [10.4, () => { ov.querySelector('.kr-bub').classList.add('only15'); cap2('Ausgangspunkt 2015: jeder Kanton startet neu – jetzt in CHF pro Person ab 80'); }],
+      [11.6, () => { const from = capture(); lines(my, from); }]];
+    const cap2 = (t) => { const b = ov.querySelector('.kr-bub .stop'); if (b) b.textContent = t; };
+    // positions of the 2015 circles and the coats of arms in the finished bubble image (same SVG coordinates as the line chart)
+    const capture = () => {
+      const out = {};
+      ov.querySelectorAll('.kr-bub .row').forEach((g) => {
+        const k = g.querySelector('.ab')?.textContent; const m = /translate\(0px, ([\d.\-]+)px\)/.exec(g.style.transform || ''); const ty = m ? +m[1] : 0;
+        const c = g.querySelector('.bc.y2015'), im = g.querySelector('image');
+        if (!k || !c) return;
+        out[k] = { cx: +c.getAttribute('cx'), cy: ty + +c.getAttribute('cy'), r: +c.getAttribute('r'), ix: +im.getAttribute('x'), iy: ty + +im.getAttribute('y'),
+          iw: +im.getAttribute('width'), ih: +im.getAttribute('height'), v0: at(k === 'CH' ? D.ch : D.kt[k], D.years[0]) };
+      });
+      return out;
+    };
     let t = 0, k = 0, acc = 0;
     loop(my, (dt) => {
       t += run ? dt : 0;
@@ -157,10 +173,11 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
   };
 
   // line race: CHF pro Person ab 80, all Kantone, Schweiz red, stops every ten years
-  const lines = (my) => {
+  const lines = (my, from = null) => {
     const Y = D.years, Y0 = Y[0], Y1 = Y[Y.length - 1], ids = Object.keys(D.kt80);
     const vals = ids.flatMap((k) => D.kt80[k]).concat(D.ch80); const lo = Math.floor(Math.min(...vals) * 0.9 / 1000) * 1000, hi = Math.ceil(Math.max(...vals) * 1.05 / 1000) * 1000;
-    const x0 = 56, x1 = W - 120, y0 = H - 40, y1 = 54, sx = (yy) => x0 + (yy - Y0) / (Y1 - Y0) * (x1 - x0), sy = (v) => y0 - (v - lo) / (hi - lo) * (y0 - y1);
+    const x0 = 56, x1 = W - 150, y0 = H - 40, y1 = 54, sx = (yy) => x0 + (yy - Y0) / (Y1 - Y0) * (x1 - x0), sy = (v) => y0 - (v - lo) / (hi - lo) * (y0 - y1);
+    const WS = Math.max(11, Math.min(18, (y0 - y1) / 30)), GAP = WS + 1.5, HK = [...ids, 'CH'];
     const ticks = []; for (let t = lo; t <= hi; t += (hi - lo) > 12000 ? 4000 : 2000) ticks.push(t);
     const path = (arr, yy) => { let d = ''; for (let i = 0; i < Y.length && Y[i] <= yy; i++) d += `${i ? 'L' : 'M'}${sx(Y[i]).toFixed(1)} ${sy(arr[i]).toFixed(1)}`; const yi = Math.floor(yy); if (yy > yi && yi < Y1) d += `L${sx(yy).toFixed(1)} ${sy(at(arr, yy)).toFixed(1)}`; return d; };
     ov.innerHTML = `<g class="kr-ln"><text class="hd" x="${x0}" y="22">CHF pro Person ab 80 und Jahr – gleiches Geld, geteilt durch weniger Menschen</text>
@@ -168,12 +185,30 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
       <g class="ax">${ticks.map((t) => `<line x1="${x0}" x2="${x1}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${x0 - 6}" y="${sy(t) + 4}" text-anchor="end">${fmtInt(t)}</text>`).join('')}
         ${[2015, 2025, 2035, 2045].map((t) => `<text x="${sx(t)}" y="${y0 + 16}" text-anchor="middle">${t}</text>`).join('')}<line class="v25" x1="${sx(2025)}" x2="${sx(2025)}" y1="${y1}" y2="${y0}"/></g>
       <g class="kl">${ids.map((k) => `<path class="kt" data-k="${k}"><title>Kanton ${name(k)}</title></path>`).join('')}</g>
-      <path class="chl"/><circle class="chd" r="5"/><g class="lab"></g></g><circle class="ripple2" cx="${W * 0.78}" cy="${H * 0.42}" r="${Math.hypot(W, H)}"/>`;
-    requestAnimationFrame(() => ov.querySelector('.ripple2')?.classList.add('go'));
+      <path class="chl"/><circle class="chd" r="5"/>
+      <g class="heads">${HK.map((k) => `<g class="hd${k === 'CH' ? ' chh' : ''}" data-k="${k}"><line class="ld"/><circle r="2.4"/><image href="${wappen(k === 'CH' ? 'CH' : `KT:${k}`)}" width="${WS}" height="${WS}" preserveAspectRatio="xMidYMid meet"><title>${k === 'CH' ? 'Schweiz' : `Kanton ${name(k)}`}</title></image><text class="v num" y="${WS * 0.72}"></text></g>`).join('')}</g>
+      <g class="lab"></g></g>${from ? '<g class="fly"></g>' : `<circle class="ripple2" cx="${W * 0.78}" cy="${H * 0.42}" r="${Math.hypot(W, H)}"/>`}`;
+    if (!from) requestAnimationFrame(() => ov.querySelector('.ripple2')?.classList.add('go'));
     const chl = ov.querySelector('.chl'), chd = ov.querySelector('.chd'), lab = ov.querySelector('.lab');
     let y = Y0, hold = 0, stopAt = null;
+    const HD = Object.fromEntries(HK.map((k) => [k, ov.querySelector(`.hd[data-k="${k}"]`)]));
+    const val = (k, yy) => at(k === 'CH' ? D.ch80 : D.kt80[k], yy);
+    const spread = (vals) => {                                   // Wappen next to the line ends, kept GAP apart
+      const ks = [...HK].sort((a, b) => vals[b] - vals[a]), pos = ks.map((k) => sy(vals[k]) - WS / 2);
+      for (let it = 0; it < 60; it++) for (let i = 1; i < pos.length; i++) if (pos[i] - pos[i - 1] < GAP) { const d = (GAP - (pos[i] - pos[i - 1])) / 2; pos[i - 1] -= d; pos[i] += d; }
+      return Object.fromEntries(ks.map((k, i) => [k, pos[i]]));
+    };
+    const heads = (yy) => {
+      const x = sx(yy), v = Object.fromEntries(HK.map((k) => [k, val(k, yy)])), py = spread(v), wx = x + 14;
+      HK.forEach((k) => { const g = HD[k], c = g.querySelector('circle'), im = g.querySelector('image'), ld = g.querySelector('.ld'), tx = g.querySelector('.v');
+        const pyv = sy(v[k]); c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', pyv.toFixed(1));
+        im.setAttribute('x', wx.toFixed(1)); im.setAttribute('y', py[k].toFixed(1));
+        ld.setAttribute('x1', x.toFixed(1)); ld.setAttribute('y1', pyv.toFixed(1)); ld.setAttribute('x2', wx.toFixed(1)); ld.setAttribute('y2', (py[k] + WS / 2).toFixed(1));
+        tx.setAttribute('x', (wx + WS + 3).toFixed(1)); tx.setAttribute('y', (py[k] + WS * 0.75).toFixed(1)); tx.textContent = `${k} ${fmtInt(Math.round(v[k]))}`; });
+    };
     const draw = (yy, stopY) => {
       ids.forEach((k) => ov.querySelector(`.kt[data-k="${k}"]`).setAttribute('d', path(D.kt80[k], yy)));
+      heads(yy);
       chl.setAttribute('d', path(D.ch80, yy)); chd.setAttribute('cx', sx(yy)); chd.setAttribute('cy', sy(at(D.ch80, yy)));
       const yi = Math.floor(yy + 1e-6);
       ov.querySelector('.yr').innerHTML = `<tspan class="yr-s">${yi <= D.obs_to ? 'geschätzt ' : 'Projektion '}</tspan><tspan>${yi}</tspan>`;
@@ -181,18 +216,42 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
       if (stopY) {
         const c0 = at(D.ch80, stopY - 10), c1 = at(D.ch80, stopY), e0 = at(D.ch, stopY - 10), e1 = at(D.ch, stopY);
         ov.querySelector('.stop').textContent = `Halt ${stopY - 10} → ${stopY}: Schweiz ${pct((c1 / c0 - 1) * 100)} pro Person ab 80 – aber ${pct((e1 / e0 - 1) * 100)} pro Einwohner/in`;
-        lab.innerHTML = `<text class="chv" x="${sx(stopY) + 8}" y="${sy(c1) - 8}">${chf(c1)}</text>`;
         const pc = ids.map((k) => [k, (at(D.kt80[k], stopY) / at(D.kt80[k], stopY - 10) - 1) * 100]).sort((a, b) => b[1] - a[1]);
         set('beat2', `<b>${stopY - 10} → ${stopY}:</b> pro Person ab 80 ${pct((c1 / c0 - 1) * 100)}, pro Einwohner/in ${pct((e1 / e0 - 1) * 100)} (Schweiz). Die Kosten wachsen vor allem, weil es mehr Menschen ab 80 gibt. Am stärksten: ${name(pc[0][0])} (${pct(pc[0][1])}).`);
       } else { ov.querySelector('.stop').textContent = ''; lab.innerHTML = ''; }
     };
     draw(y);
-    loop(my, (dt) => {
+    const startRace = () => loop(my, (dt) => {
       if (run) {
         if (stopAt !== null) { if (stopAt === Y1) return false; hold += dt; if (hold > STOP) { hold = 0; stopAt = null; } }
         else { const nxt = STOPS.find((s) => s > y + 1e-6); y = Math.min(Y1, y + dt * SPEED); if (nxt !== undefined && y >= nxt) { y = nxt; stopAt = nxt; hold = 0; draw(y, nxt); return; } }
       }
       if (stopAt === null) draw(y);
+    });
+    if (!from) { startRace(); return; }
+    // intro: the 2015 circles and coats of arms of the bubble image fly to the 2015 start of the lines; the value turns
+    // from CHF pro Einwohner/in into CHF pro Person ab 80; axes and lines fade in, then the race starts
+    const root = ov.querySelector('.kr-ln'); root.classList.add('intro');
+    const fly = ov.querySelector('.fly'), x = sx(Y0), v80 = Object.fromEntries(HK.map((k) => [k, val(k, Y0)])), py = spread(v80), wx = x + 14;
+    const F = HK.filter((k) => from[k]).map((k) => {
+      const f = from[k], g = document.createElementNS(NS, 'g'); g.setAttribute('class', `fl${k === 'CH' ? ' chh' : ''}`);
+      g.innerHTML = `<circle/><image href="${wappen(k === 'CH' ? 'CH' : `KT:${k}`)}" preserveAspectRatio="xMidYMid meet"/><text class="num"></text>`; fly.appendChild(g);
+      return { k, g, f, to: { cx: x, cy: sy(v80[k]), r: 2.4, ix: wx, iy: py[k], iw: WS, ih: WS }, v1: v80[k] };
+    });
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), L2 = (a, b, t) => a + (b - a) * t;
+    let t = 0;
+    loop(my, (dt) => {
+      t += dt; const e = ease(Math.min(1, t / 2.4));
+      F.forEach(({ k, g, f, to, v1 }, i) => {
+        const d = Math.max(0, Math.min(1, (t - i * 0.025) / 2.4)), q2 = ease(d);
+        const c = g.querySelector('circle'), im = g.querySelector('image'), tx = g.querySelector('text');
+        c.setAttribute('cx', L2(f.cx, to.cx, q2)); c.setAttribute('cy', L2(f.cy, to.cy, q2)); c.setAttribute('r', L2(f.r, to.r, q2));
+        im.setAttribute('x', L2(f.ix, to.ix, q2)); im.setAttribute('y', L2(f.iy, to.iy, q2)); im.setAttribute('width', L2(f.iw, to.iw, q2)); im.setAttribute('height', L2(f.ih, to.ih, q2));
+        tx.setAttribute('x', L2(f.ix, to.ix, q2) + L2(f.iw, to.iw, q2) + 3); tx.setAttribute('y', L2(f.iy, to.iy, q2) + L2(f.ih, to.ih, q2) * 0.75);
+        tx.textContent = `${k} ${fmtInt(Math.round(L2(f.v0, v1, q2)))}`;
+      });
+      root.style.setProperty('--intro', e.toFixed(3));
+      if (t >= 2.4 + F.length * 0.025 + 0.3) { fly.remove(); root.classList.remove('intro'); root.style.removeProperty('--intro'); startRace(); return false; }
     });
   };
 

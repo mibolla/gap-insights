@@ -1,11 +1,11 @@
 // «Kennzahlen-Bericht»: every key figure of a region next to Bezirk, Kanton and Schweiz, as one self-contained HTML
 // file. A methodology section opens the report; every key figure has «Details» on demand (definition, year, source,
 // notes). Degree of detail: Basis = the core key figures of the Basis mode, Experte = all key figures.
-import { S, val, region, regionLabel, fmt, fmtInt, setPrefs, prefs } from './store.js?v=20261210024905';
-import { levelTexts, HSLU, logoDataUrl, wappenDataUrl, appBase, TOC_JS } from './report.js?v=20261210024905';
-import { locatorKanton, locatorCH } from './report_svg.js?v=20261210024905';
-import { isCore, PRO_SUBS, WHY } from './context.js?v=20261210024905';
-import { esc, toast } from './ui.js?v=20261210024905';
+import { S, val, region, regionLabel, fmt, fmtInt, setPrefs, prefs } from './store.js?v=20261210025927';
+import { levelTexts, HSLU, logoDataUrl, wappenDataUrl, appBase, TOC_JS } from './report.js?v=20261210025927';
+import { locatorKanton, locatorCH } from './report_svg.js?v=20261210025927';
+import { isCore, PRO_SUBS, WHY } from './context.js?v=20261210025927';
+import { esc, toast } from './ui.js?v=20261210025927';
 
 const LEVELS = { basis: { label: 'Basis', what: 'Die wichtigsten Kennzahlen je Thema, mit Erklärung, warum sie zählen.' },
   experte: { label: 'Experte', what: 'Alle Kennzahlen aller Themen, inklusive Kosten, Finanzierung und Bewegungen.' } };

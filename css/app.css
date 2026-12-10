@@ -1192,3 +1192,20 @@ button.ch-go { border: 0; background: none; padding: 0; cursor: pointer; font: i
 .kr-leg .kr-sw { border-radius: 50%; border: 1px solid #5b6872; }
 .kr-ex .note { font-size: 10px; fill: var(--faint); }
 .kr-bub .run { transition: opacity .3s; } .kr-bub.paused .run { opacity: 0; }
+/* Pflegekosten-Rennen: Wappen an der Spitze der Linien (wie Story «Neue Wege») */
+.kr-ln .hd circle { fill: var(--faint); } .kr-ln .hd.chh circle { fill: #d62828; }
+.kr-ln .hd .ld { stroke: var(--faint); stroke-width: .6; opacity: .7; }
+.kr-ln .hd .v { font-size: 9.5px; font-weight: 600; fill: var(--faint); } .kr-ln .hd.chh .v { fill: #d62828; font-weight: 800; }
+.kr-ln .hd:hover .v { fill: var(--ink); font-weight: 700; }
+/* Perspektivwechsel: Blasenbild → 2015-Kreise fliegen in die Zeitreihe CHF pro Person ab 80 */
+.kr-bub.bub-in { animation: krFadeIn .9s ease both; }
+@keyframes krFadeIn { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
+.kr-bub.final .gr { opacity: 0; }
+.kr-bub.only15 .bc:not(.y2015), .kr-bub.only15 .trk, .kr-bub.only15 .run, .kr-bub.only15 .yl:not(.y2015) { opacity: .08; transition: opacity .8s ease; }
+.kr-bub.only15 .bc.y2015 { stroke-width: 4px; }
+.kr-ln.intro .ax, .kr-ln.intro .kl, .kr-ln.intro .chl, .kr-ln.intro .chd, .kr-ln.intro .hd, .kr-ln.intro .hd2 { opacity: 0; }
+.kr-ln.intro .ax { opacity: var(--intro, 0); }
+.kr-race .fly circle { fill: var(--surface); stroke: #b4bdc4; stroke-width: 3px; }
+.kr-race .fly .chh circle { stroke: #d62828; }
+.kr-race .fly text { font-size: 10px; font-weight: 700; fill: var(--ink); }
+.kr-race .fly .chh text { fill: #d62828; }
