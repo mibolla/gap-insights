@@ -6,9 +6,9 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210035301';
-import { reduced } from './map.js?v=20261210035301';
-import { main } from './ui.js?v=20261210035301';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210035742';
+import { reduced } from './map.js?v=20261210035742';
+import { main } from './ui.js?v=20261210035742';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
@@ -350,7 +350,15 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     const val = (k, y = yr) => (k === 'CH' ? D.voll_ch[y] : k === 'ZHS' ? zcY(y) : K[k][y]);
     const sum = (o) => (o ? VL.reduce((a, [k]) => a + o[k], 0) : 0);
     const mx = Math.max(...rowsK.flatMap((k) => YRS.map((y) => sum(val(k, y))))) * 1.02;
-    const top = 104, nr = rowsK.length, rowH = (H - top - 40) / (nr + 1.2), x0 = 92, x1 = W - 70, sx = (v) => x0 + v / mx * (x1 - x0);
+    // HTML toolbar: line 1 payers (click = sort), line 2 year switch
+    box.querySelector('.kr-kvbar')?.remove();
+    const bar = document.createElement('div'); bar.className = 'kr-kvbar'; bar.style.left = '92px'; bar.style.right = '12px';
+    bar.innerHTML = `<div class="kv-leg" role="group" aria-label="Sortieren nach Zahler">${VL.map(([k, lab, col]) => `<button type="button" class="lg" data-k="${k}"><i style="background:${col}"></i>${lab}</button>`).join('')}<button type="button" class="lg" data-k="total">Total</button></div>
+      <div class="kv-yr"><span>Jahr</span><div class="seg" role="radiogroup" aria-label="Jahr">${YRS.map((y) => `<button type="button" class="yb" role="radio" data-y="${y}">${y}${y <= '2025' ? '<small>geschätzt</small>' : '<small>Projektion</small>'}</button>`).join('')}</div>
+      <span class="hint">Klick auf einen Zahler sortiert danach</span></div>`;
+    box.appendChild(bar);
+    const barH = bar.offsetHeight || 60;                       // the payers may wrap onto two lines: rows start below the bar
+    const top = 34 + barH + 16, nr = rowsK.length, rowH = (H - top - 40) / (nr + 1.2), x0 = 92, x1 = W - 70, sx = (v) => x0 + v / mx * (x1 - x0);
     const rY = (r) => top + (r < 2 ? r : r + 1) * rowH + (r >= 2 ? 0.2 * rowH : 0);
     const ticks = []; for (let t = 0; t <= mx; t += 10000) ticks.push(t);
     const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'kr-kv'); ov.appendChild(g);
@@ -362,13 +370,6 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
         ${VL.map(([kk, , col]) => `<rect class="sg" data-p="${kk}" y="${rowH * 0.14}" height="${rowH * 0.72}" fill="${col}" width="0" x="${x0}"/>`).join('')}
         <text class="tv num" y="${rowH / 2}" dy=".35em"></text></g>`).join('')}</g>
       <g class="fly">${from.map((r, j) => `<rect fill="${VL[j][2]}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`).join('')}</g>`;
-    // HTML toolbar: line 1 payers (click = sort), line 2 year switch
-    box.querySelector('.kr-kvbar')?.remove();
-    const bar = document.createElement('div'); bar.className = 'kr-kvbar'; bar.style.left = `${x0}px`; bar.style.right = '12px';
-    bar.innerHTML = `<div class="kv-leg" role="group" aria-label="Sortieren nach Zahler">${VL.map(([k, lab, col]) => `<button type="button" class="lg" data-k="${k}"><i style="background:${col}"></i>${lab}</button>`).join('')}<button type="button" class="lg" data-k="total">Total</button></div>
-      <div class="kv-yr"><span>Jahr</span><div class="seg" role="radiogroup" aria-label="Jahr">${YRS.map((y) => `<button type="button" class="yb" role="radio" data-y="${y}">${y}${y <= '2025' ? '<small>geschätzt</small>' : '<small>Projektion</small>'}</button>`).join('')}</div>
-      <span class="hint">Klick auf einen Zahler sortiert danach</span></div>`;
-    box.appendChild(bar);
     const R = Object.fromEntries(rowsK.map((k) => [k, g.querySelector(`.row[data-k="${k}"]`)]));
     const order = () => { const ks = ids.slice().sort((a, b) => (sortBy === 'total' ? sum(val(b)) - sum(val(a)) : val(b)[sortBy] - val(a)[sortBy]));
       R.CH.style.transform = `translate(0px, ${rY(0)}px)`; R.ZHS.style.transform = `translate(0px, ${rY(1)}px)`;
