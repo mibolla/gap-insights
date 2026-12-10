@@ -2,9 +2,9 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210094053';
-import { reduced } from './map.js?v=20261210094053';
-import { main } from './ui.js?v=20261210094053';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210094437';
+import { reduced } from './map.js?v=20261210094437';
+import { main } from './ui.js?v=20261210094437';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },
@@ -120,10 +120,20 @@ export function fwChapter(map, setTip, alive, opts = {}) {
     const GDS = N.filter((n) => n.lvl === 3).sort((a, b) => b.sz - a.sz);      // big Gemeinden first, small ones stay visible on top
     let tDone = 1e9;
     // ---- silhouette of the Schweiz (top right): borders draw on, Kantone wash in, Gemeinden fill as their dots land
-    const Gm = geo(), mw = Math.min(300, (R - L) * 0.32), ms = Gm ? mw / Gm.w : 1, mh = Gm ? Gm.h * ms : 0, mx0 = R - mw - 8, my0 = T + 8;
+    const Gm = geo(), mw = Math.min(370, (R - L) * 0.39), ms = Gm ? mw / Gm.w : 1, mh = Gm ? Gm.h * ms : 0, mx0 = R - mw - 8, my0 = T + 8;
     const mini = document.createElement('canvas'), mctx = mini.getContext('2d');
     mini.width = mw * DPR; mini.height = mh * DPR; mctx.setTransform(DPR * ms, 0, 0, DPR * ms, 0, 0);
     const surf = css('--surface', '#fff'), mAnim = [];
+    // borders on their own layer: one line width for Schweiz, lakes and Kantone; drawn opaque, then blended once (no darker double edges)
+    const mb = document.createElement('canvas'), bx = mb.getContext('2d'); mb.width = mw * DPR; mb.height = mh * DPR;
+    let mbDone = false;
+    const borders = (prog) => {
+      bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, mb.width, mb.height); bx.setTransform(DPR * ms, 0, 0, DPR * ms, 0, 0);
+      const dash = 2600; bx.lineJoin = 'round'; bx.lineCap = 'round'; bx.strokeStyle = ink; bx.lineWidth = 0.9 / ms;
+      if (prog < 1) { bx.setLineDash([dash, dash]); bx.lineDashOffset = dash * (1 - easeIO(prog)); }
+      for (const p of Object.values(Gm.kt)) bx.stroke(p);
+      bx.stroke(Gm.ch); bx.setLineDash([]);
+    };
     const mPush = (n) => { if (!Gm) return; const k = n.id.split(':')[1];
       if (n.lvl === 1 && Gm.kt[k]) mAnim.push({ kind: 'wash', p: Gm.kt[k], kt: n.r.kt, t0: t, dur: n.dur + 0.3 });
       if (n.lvl === 2 && Gm.bez[k]) mAnim.push({ kind: 'bez', p: Gm.bez[k], kt: n.r.kt, t0: t, dur: n.dur });
@@ -151,12 +161,10 @@ export function fwChapter(map, setTip, alive, opts = {}) {
           ctx.restore(); ctx.globalAlpha = 1; }
       }
       // borders on top: the outline of the Schweiz and the Kantone draw on at the start (pen stroke)
-      const draw0 = Math.min(1, t / 1.8), dash = 2600;
-      ctx.lineJoin = 'round'; ctx.setLineDash([dash, dash]); ctx.lineDashOffset = dash * (1 - easeIO(draw0));
-      ctx.strokeStyle = ink; ctx.globalAlpha = 0.55; ctx.lineWidth = 0.7 / ms;
-      for (const p of Object.values(Gm.kt)) ctx.stroke(p);
-      ctx.globalAlpha = 0.9; ctx.lineWidth = 1.3 / ms; ctx.stroke(Gm.ch);
-      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      const draw0 = Math.min(1, t / 1.8);
+      if (!mbDone) { borders(draw0); mbDone = draw0 >= 1; }
+      ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 0.8; ctx.drawImage(mb, mx0, my0, mw, mh); ctx.restore();
+      ctx.globalAlpha = 1;
       if (hover && hover.lvl === 3 && Gm.gde[hover.id.split(':')[1]]) { ctx.strokeStyle = ink; ctx.lineWidth = 2 / ms; ctx.stroke(Gm.gde[hover.id.split(':')[1]]); }
       if (hover && hover.lvl === 1 && Gm.kt[hover.r.kt]) { ctx.strokeStyle = ink; ctx.lineWidth = 2 / ms; ctx.stroke(Gm.kt[hover.r.kt]); }
       ctx.restore();

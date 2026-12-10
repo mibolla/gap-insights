@@ -3,9 +3,9 @@
 //   wolke     «Gedankenwolke»  a floating word cloud: each story is a cluster of its key words
 //   nostalgie «Nostalgie»      a vintage stamp album: each story is a postage stamp on yellowed paper
 // Hover highlights a story, click opens it (onPick). Returns a stop function.
-import { S } from './store.js?v=20261210094053';
-import { reduced } from './map.js?v=20261210094053';
-import { esc } from './ui.js?v=20261210094053';
+import { S } from './store.js?v=20261210094437';
+import { reduced } from './map.js?v=20261210094437';
+import { esc } from './ui.js?v=20261210094437';
 
 export const HUB_GROUPS = { pop: ['Älterwerden', '#8e7cc3'], heim: ['Pflegeheime', '#3b82c4'], home: ['Pflege zu Hause', '#2a9d8f'], spital: ['Spitäler', '#e8833a'] };
 export const HUB_MODES = {
