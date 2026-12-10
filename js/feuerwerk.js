@@ -2,9 +2,9 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210094941';
-import { reduced } from './map.js?v=20261210094941';
-import { main } from './ui.js?v=20261210094941';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210095255';
+import { reduced } from './map.js?v=20261210095255';
+import { main } from './ui.js?v=20261210095255';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },
@@ -120,7 +120,7 @@ export function fwChapter(map, setTip, alive, opts = {}) {
     const GDS = N.filter((n) => n.lvl === 3).sort((a, b) => b.sz - a.sz);      // big Gemeinden first, small ones stay visible on top
     let tDone = 1e9;
     // ---- silhouette of the Schweiz (top right): borders draw on, Kantone wash in, Gemeinden fill as their dots land
-    const Gm = geo(), mw = Math.min(370, (R - L) * 0.39), ms = Gm ? mw / Gm.w : 1, mh = Gm ? Gm.h * ms : 0, mx0 = R - mw - 8, my0 = T + 8;
+    const Gm = geo(), mw = Math.min(430, (R - L) * 0.45), ms = Gm ? mw / Gm.w : 1, mh = Gm ? Gm.h * ms : 0, mx0 = R - mw - 8, my0 = T + 8;
     const mini = document.createElement('canvas'), mctx = mini.getContext('2d');
     mini.width = mw * DPR; mini.height = mh * DPR; mctx.setTransform(DPR * ms, 0, 0, DPR * ms, 0, 0);
     const surf = css('--surface', '#fff'), mAnim = [];
