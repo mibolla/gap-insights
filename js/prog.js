@@ -1,10 +1,10 @@
 // Ausblick (forecasts): declared models, variant/year selection, fan chart, forecast cards, overview page.
-import { S, region, parents, shortName, regionLabel, fmtInt, fmt, prefs, setPrefs, detail, dataUrl, srcLink, compareWord, groupMembers, isPro } from './store.js?v=20261130172847';
-import { whyHTML, lean } from './context.js?v=20261130172847';
-import { attachMap } from './kpimap.js?v=20261130172847';
-import { plot, baseLayout, COLORS as C, rnd, scrollRows, stairs, inkWord } from './cards.js?v=20261130172847';
-import { exportItems, exportMenu, FORMATS } from './export.js?v=20261130172847';
-import { esc } from './ui.js?v=20261130172847';
+import { S, region, parents, shortName, regionLabel, fmtInt, fmt, prefs, setPrefs, detail, dataUrl, srcLink, compareWord, groupMembers, isPro } from './store.js?v=20261210020421';
+import { whyHTML, lean } from './context.js?v=20261210020421';
+import { attachMap } from './kpimap.js?v=20261210020421';
+import { plot, baseLayout, COLORS as C, rnd, scrollRows, stairs, inkWord } from './cards.js?v=20261210020421';
+import { exportItems, exportMenu, FORMATS } from './export.js?v=20261210020421';
+import { esc } from './ui.js?v=20261210020421';
 
 let PV = null;
 export async function loadProg() {
@@ -39,7 +39,7 @@ const sign = (x) => (x == null ? '–' : `${x >= 0 ? '+' : '−'}${fmt(Math.abs(
 
 // ------------------------------------------------------------------ Prognose-Etikett (declaration + controls)
 export function progLabel(mid, onChange) {
-  const st = progState(); const m = model(mid, st.v); const src = S.meta.sources[mid === 'aph_dummy' ? 'aph_dummy' : 'bfs_szen'];
+  const st = progState(); const m = model(mid, st.v); const src = S.meta.sources[mid === 'aph_epi' ? 'aph_epi' : 'bfs_szen'];
   const ph = m.status === 'platzhalter';
   const el = document.createElement('div'); el.className = `plabel${ph ? ' ph' : ''}`;
   el.innerHTML = `
@@ -48,7 +48,7 @@ export function progLabel(mid, onChange) {
       ${ph ? '<span class="pl-warn">nicht für Planungsentscheide – wird durch das Projektmodell ersetzt</span>' : ''}</div>
     <div class="pl-ctrl">
       ${isPro() ? `<div><span class="pl-lab">Variante</span><div class="seg" role="group" aria-label="Variante">${S.meta.prog.variants.slice().reverse().map((v) =>
-        `<button type="button" data-v="${v}" aria-pressed="${v === st.v}">${mid === 'aph_dummy' ? 'Basis BFS ' : 'BFS '}${VNAME[v]}</button>`).join('')}</div></div>` : ''}
+        `<button type="button" data-v="${v}" aria-pressed="${v === st.v}">BFS ${VNAME[v]}${mid === 'aph_epi' ? ' · ' + ({ tief: 'S−', mittel: 'S=', hoch: 'S+' })[v] : ''}</button>`).join('')}</div></div>` : ''}
       <div><span class="pl-lab">Zieljahr</span><div class="seg" role="group" aria-label="Zieljahr">${S.meta.prog.years.map((y) =>
         `<button type="button" data-j="${y}" aria-pressed="${y === st.j}">${y}</button>`).join('')}</div></div>
     </div>
@@ -70,7 +70,7 @@ export function progLabel(mid, onChange) {
 
 /** forecast source line as HTML: declaration plus links to data and method */
 export function progSourceHTML(mid) {
-  const src = S.meta.sources[mid === 'aph_dummy' ? 'aph_dummy' : 'bfs_szen'];
+  const src = S.meta.sources[mid === 'aph_epi' ? 'aph_epi' : 'bfs_szen'];
   const links = [src.url ? srcLink(src.url, 'Daten') : '', src.url_method ? srcLink(src.url_method, src.url_method.startsWith('#') ? (src.method_label || 'Methode') : 'Methode') : '', src.url_reg ? srcLink(src.url_reg, src.reg_label) : ''].filter(Boolean);
   return `<span>${esc(progSourceLine(mid))}</span>${links.length ? ` <span>·</span> ${links.join(' <span>·</span> ')}` : ''}`;
 }
@@ -265,7 +265,7 @@ const KEEP = { key: null, cur: null, map: false, level: null };
 export async function ausblickSection(box, r, d, subId, rerender, mode = 'kt') {
   if (!d.prog) { box.innerHTML = '<p class="empty">Für diese Region liegt keine Prognose vor.</p>'; return; }
   const { v, j } = progState();
-  const mid = subId === 'inanspruchnahme' ? 'aph_dummy' : 'bfs2025';
+  const mid = subId === 'inanspruchnahme' ? 'aph_epi' : 'lustatm2';
   box.appendChild(progLabel(mid, rerender));
   const grid = document.createElement('div'); grid.className = 'cards'; box.appendChild(grid);
   const pro = isPro();
@@ -328,17 +328,17 @@ export async function ausblickPage(page, r, d, rerender) {
     s.innerHTML = `<div class="aus-head"><h3>${esc(title)}</h3><a class="btn small" href="#/gemeinde/${r.id}/${subId}/ausblick">Im Thema öffnen →</a></div>`;
     page.appendChild(s); return s;
   };
-  const s1 = sec('Bevölkerung', 'bfs2025', 'alter');
-  s1.appendChild(progLabel('bfs2025', rerender));
+  const s1 = sec('Bevölkerung', 'lustatm2', 'alter');
+  s1.appendChild(progLabel('lustatm2', rerender));
   const g1 = document.createElement('div'); g1.className = 'cards'; s1.appendChild(g1);
-  g1.appendChild(progChartCard('Menschen ab 80 bis 2055', '', 'bfs2025', (div) => fanChart(div, r.id, d, 'b80')));
+  g1.appendChild(progChartCard('Menschen ab 80 bis 2055', '', 'lustatm2', (div) => fanChart(div, r.id, d, 'b80')));
   g1.appendChild(await progCard('p_b80', r.id));
   g1.appendChild(await progCard('p_a80', r.id));
   if (isPro()) g1.appendChild(await progCard('p_aq', r.id));
-  const s2 = sec('Pflegeheime', 'aph_dummy', 'inanspruchnahme');
-  s2.appendChild(progLabel('aph_dummy', rerender));
+  const s2 = sec('Pflegeheime', 'aph_epi', 'inanspruchnahme');
+  s2.appendChild(progLabel('aph_epi', rerender));
   const g2 = document.createElement('div'); g2.className = 'cards'; s2.appendChild(g2);
-  g2.appendChild(progChartCard('Benötigte Pflegeheimplätze bis 2055', '', 'aph_dummy', (div) => fanChart(div, r.id, d, 'aph')));
+  g2.appendChild(progChartCard('Benötigte Pflegeheimplätze bis 2055', '', 'aph_epi', (div) => fanChart(div, r.id, d, 'aph')));
   g2.appendChild(await progCard('p_aph', r.id));
 }
 

@@ -1,9 +1,9 @@
 // Gemeindebericht: one function per chapter. Each returns {lead, body} as HTML strings (or null to skip).
 // Anatomy of a chapter: Leitfrage -> Kernaussage (lead) -> chart -> explanation -> comparison -> source.
-import { S, val, fmt, fmtUnit, fmtInt, compareWord, groupMembers } from './store.js?v=20261130172847';
-import { roundProg, model, pval } from './prog.js?v=20261130172847';
-import { esc } from './ui.js?v=20261130172847';
-import { hbars, groupedBars, stacked, lines, fan, pyramid, dotStrip, num } from './report_svg.js?v=20261130172847';
+import { S, val, fmt, fmtUnit, fmtInt, compareWord, groupMembers } from './store.js?v=20261210020421';
+import { roundProg, model, pval } from './prog.js?v=20261210020421';
+import { esc } from './ui.js?v=20261210020421';
+import { hbars, groupedBars, stacked, lines, fan, pyramid, dotStrip, num } from './report_svg.js?v=20261210020421';
 
 const pj = (dd, key, v, year) => { const p = dd && dd.prog; if (!p) return null; const k = p.y.indexOf(+year); return k < 0 ? null : p[v][key][k]; };
 const pct = (a, b) => (a == null || !b ? null : (a / b - 1) * 100);
@@ -192,7 +192,7 @@ export function versorgung(ctx) {
 // ------------------------------------------------------------------ 6 · Was kommt auf uns zu?
 export function ausblick(ctx) {
   const { name, d, dB, dK, dCH, v, j, full } = ctx; const k = keyNumbers(ctx); const P = d.prog;
-  const m = model('bfs2025', v); const ph = model('aph_dummy', v);
+  const m = model('lustatm2', v); const ph = model('aph_epi', v);
   const lead = `Gemäss BFS-Szenario ${v} leben ${j} ${esc(ctx.L.in_name)} <b>rund ${rp(k.b80j)} Menschen ab 80</b> – ${sign(k.g80j)} gegenüber ${S.meta.jahr} (${fmtInt(k.b80)}). Spannweite tief–hoch: ${rp(k.lo)} bis ${rp(k.hi)}.`;
   let body = `<div class="etikett"><span class="ek">Prognose</span><b>${esc(m.name)}</b><span>${esc(m.variante)} · Basisjahr ${m.basisjahr} · Zieljahr ${j} · regionalisiert durch die HSLU</span></div>`;
   body += fig(fan({ xObs: d.ts.y, obs: d.ts.b80, xP: P.y, lo: P.tief.b80, mid: P[v].b80, hi: P.hoch.b80, j, label: `Menschen ab 80 ${ctx.L.in_name}: beobachtet ${d.ts.y[0]}–${S.meta.jahr} und Szenarien bis ${P.y[P.y.length - 1]}`, fmtV: (x) => fmtInt(roundProg(x, 'Personen')) }),
@@ -304,7 +304,7 @@ export function methode(ctx, usedSrc) {
     return `<tr><td>${link}${s.url_method && !s.url_method.startsWith('#') ? ` · <a href="${esc(s.url_method)}">${esc(s.method_label || 'Methode')}</a>` : ''}</td><td>${esc(s.publisher)}</td><td>${esc(s.year)}</td><td>${esc(s.use)}</td></tr>`;
   }).join('')}</tbody></table>`;
   if (usedSrc.includes('bfs_szen')) {
-    const m = model('bfs2025', v); const ph = model('aph_dummy', v);
+    const m = model('lustatm2', v); const ph = model('aph_epi', v);
     const box = (x, cls) => `<div class="decl ${cls}"><span class="ek">${x.status === 'platzhalter' ? 'Platzhalter-Prognose' : 'Prognose'}</span><h4>${esc(x.name)}</h4><dl>
       <dt>Variante</dt><dd>${esc(x.variante)}${x.code && !x.variante.includes(x.code) ? ` (${esc(x.code)})` : ''}</dd>
       <dt>Herausgeber</dt><dd>${esc(x.herausgeber)}, Publikation ${x.publikation}, Basisjahr ${x.basisjahr}, Horizont ${x.horizont}</dd>
@@ -318,7 +318,7 @@ export function methode(ctx, usedSrc) {
   body += `<h3>Begriffe</h3><dl class="defs">${R.definitions.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`;
   body += `<h3>Rundung und Raumbezug</h3><p>${esc(R.rounding)} Gemeinden nach dem Stand des amtlichen Gemeindeverzeichnisses; Bezirk und Kanton nach der heutigen Einteilung. Pflegeheime und Spitex-Organisationen zählen in der Gemeinde ihres Standorts.</p>`;
   if (full) {
-    const rows = S.meta.themen.flatMap((t) => t.sub.flatMap((sub) => S.meta.indicators.filter((i) => i.sub === sub.id && i.src !== 'bfs_szen' && i.src !== 'aph_dummy' && i.report !== false)   // indicators added later stay out of the annex for now
+    const rows = S.meta.themen.flatMap((t) => t.sub.flatMap((sub) => S.meta.indicators.filter((i) => i.sub === sub.id && i.src !== 'bfs_szen' && i.src !== 'aph_epi' && i.report !== false)   // indicators added later stay out of the annex for now
       .map((i) => ({ t: `${t.label} › ${sub.label}`, i }))));
     let last = '';
     body += `<h3 class="annex">Anhang: alle Kennzahlen für ${esc(name)}</h3><table class="tab annex-tab"><thead><tr><th>Kennzahl</th><th class="n">${esc(name)}</th>${ctx.L.mid ? '<th class="n">Bezirk</th>' : ''}${KT_LEVEL(ctx) ? '' : '<th class="n">Kanton</th>'}<th class="n">Schweiz</th></tr></thead><tbody>${rows.map(({ t, i }) => {

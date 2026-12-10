@@ -1,9 +1,9 @@
 // Themen overview, one Thema (list of questions + Swiss values), Favoriten, Daten & Methodik.
-import { S, val, mappe, setPrefs, prefs, shortName, fmtInt } from './store.js?v=20261130172847';
-import { indicatorCard, indicatorItem, indicatorGroupCard, groupOf } from './cards.js?v=20261130172847';
-import { exportItems } from './export.js?v=20261130172847';
-import { omnibox } from './search.js?v=20261130172847';
-import { esc, main, toast } from './ui.js?v=20261130172847';
+import { S, val, mappe, setPrefs, prefs, shortName, fmtInt } from './store.js?v=20261210020421';
+import { indicatorCard, indicatorItem, indicatorGroupCard, groupOf } from './cards.js?v=20261210020421';
+import { exportItems } from './export.js?v=20261210020421';
+import { omnibox } from './search.js?v=20261210020421';
+import { esc, main, toast } from './ui.js?v=20261210020421';
 
 export function themen() {
   main().innerHTML = `<div class="wrap page"><div class="page-head"><div><span class="eyebrow">Frage zuerst</span><h2>Themen und Fragen</h2></div></div>
@@ -103,7 +103,7 @@ export function daten(anchor) {
       ${(() => {
         const seen = new Set(); return M.models.filter((m) => !seen.has(m.modell_id) && seen.add(m.modell_id)).map((m) => {
           const vs = M.models.filter((x) => x.modell_id === m.modell_id);
-          const src = M.sources[m.modell_id === 'aph_dummy' ? 'aph_dummy' : 'bfs_szen'];
+          const src = M.sources[m.modell_id === 'aph_epi' ? 'aph_epi' : 'bfs_szen'];
           return `<div class="model-box${m.status === 'platzhalter' ? ' ph' : ''}"><h4>${esc(m.name)} ${m.status === 'platzhalter' ? '<span class="pl-warn">Platzhalter</span>' : ''}</h4>
             <p class="small muted">${esc(m.herausgeber)} · Publikation ${m.publikation} · Basisjahr ${m.basisjahr} · Horizont ${m.horizont} · Quelle auf Ebene ${esc(m.ebene_quelle)}</p>
             <ul>${vs.map((x) => `<li><b>${esc(x.variante)}</b>${x.code ? ` (${esc(x.code)})` : ''}: ${esc(x.annahmen)}</li>`).join('')}</ul>
