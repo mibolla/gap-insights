@@ -2,14 +2,14 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210100249';
-import { reduced } from './map.js?v=20261210100249';
-import { main } from './ui.js?v=20261210100249';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210100504';
+import { reduced } from './map.js?v=20261210100504';
+import { main } from './ui.js?v=20261210100504';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },
-  { x: 'a80', y: 'aph_ir80', title: 'Mehr Hochbetagte, mehr Heim?' },
-  { x: 'spx_kl65', y: 'aph_ir80', title: 'Heim oder Spitex?' },
+  { x: 'a80', y: 'aph_ir80', title: 'Mehr Hochbetagte, mehr Heim?', ylim: [0, 700] },
+  { x: 'spx_kl65', y: 'aph_ir80', title: 'Heim oder Spitex?', ylim: [0, 700] },
 ];
 const meta = (id) => S.meta.indicators.find((i) => i.id === id);
 const fv = (id, ind) => { const v = val(ind, id); return v == null || !Number.isFinite(v) ? null : v; };
@@ -88,7 +88,7 @@ export function fwChapter(map, setTip, alive, opts = {}) {
     const GD = pts('GDE'), BZ = pts('BEZ'), KT = pts('KT');
     const qtl = (a, p) => { const s = a.slice().sort((u, v) => u - v); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
     const ext = (ind) => { const a = GD.map((r) => fv(r.id, ind)); const lo = Math.min(qtl(a, 0.01), ...KT.map((r) => fv(r.id, ind))), hi = Math.max(qtl(a, 0.99), ...KT.map((r) => fv(r.id, ind))); const p = (hi - lo) * 0.06; return [lo - p, hi + p]; };
-    const [x0v, x1v] = ext(D.x), [y0v, y1v] = ext(D.y);
+    const [x0v, x1v] = D.xlim || ext(D.x), [y0v, y1v] = D.ylim || ext(D.y);   // fixed limits where set (values beyond sit on the edge)
     const L = 62, R = W - 22, T = 58, B = H - 52;
     const px = (v) => L + Math.max(0, Math.min(1, (v - x0v) / (x1v - x0v))) * (R - L);
     const py = (v) => B - Math.max(0, Math.min(1, (v - y0v) / (y1v - y0v))) * (B - T);
