@@ -2,13 +2,13 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210100834';
-import { reduced } from './map.js?v=20261210100834';
-import { main } from './ui.js?v=20261210100834';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210101326';
+import { reduced } from './map.js?v=20261210101326';
+import { main } from './ui.js?v=20261210101326';
 
 export const FW_DIAG = [
-  { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },
-  { x: 'a80', y: 'aph_ir80', title: 'Mehr Hochbetagte, mehr Heim?', ylim: [0, 600] },
+  { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden', xlim: [0, 14], ylim: [-50, 250] },
+  { x: 'a80', y: 'aph_ir80', title: 'Mehr Hochbetagte, mehr Heim?', xlim: [0, 14], ylim: [0, 600] },
   { x: 'spx_kl65', y: 'aph_ir80', title: 'Heim oder Spitex?', ylim: [0, 600] },
 ];
 const meta = (id) => S.meta.indicators.find((i) => i.id === id);
@@ -96,10 +96,12 @@ export function fwChapter(map, setTip, alive, opts = {}) {
 
     // axes
     bctx.clearRect(0, 0, W, H); dctx.clearRect(0, 0, W, H);
-    const nice = (lo, hi, n) => { const r = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; const st = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; const out = []; for (let t = Math.ceil(lo / st) * st; t <= hi; t += st) out.push(+t.toFixed(6)); return out; };
+    const nice = (lo, hi, n) => { const r = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; const st = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; const out = []; for (let t = Math.ceil(lo / st) * st; t <= hi + 1e-9; t += st) out.push(+t.toFixed(6)); out.dec = st < 1 ? 1 : 0; return out; };
+    const tl = (v, d) => fmt(v, { dec: d });
     bctx.font = '10px system-ui, sans-serif'; bctx.fillStyle = faint; bctx.strokeStyle = line; bctx.lineWidth = 1;
-    for (const t of nice(x0v, x1v, 6)) { bctx.beginPath(); bctx.moveTo(px(t), T); bctx.lineTo(px(t), B); bctx.stroke(); bctx.textAlign = 'center'; bctx.fillText(fmt(t, D.x), px(t), B + 14); }
-    for (const t of nice(y0v, y1v, 5)) { bctx.beginPath(); bctx.moveTo(L, py(t)); bctx.lineTo(R, py(t)); bctx.stroke(); bctx.textAlign = 'right'; bctx.fillText(fmt(t, D.y), L - 6, py(t) + 3); }
+    const TX = nice(x0v, x1v, 7), TY = nice(y0v, y1v, 6);
+    for (const t of TX) { bctx.beginPath(); bctx.moveTo(px(t), T); bctx.lineTo(px(t), B); bctx.stroke(); bctx.textAlign = 'center'; bctx.fillText(tl(t, TX.dec), px(t), B + 14); }
+    for (const t of TY) { bctx.beginPath(); bctx.moveTo(L, py(t)); bctx.lineTo(R, py(t)); bctx.stroke(); bctx.textAlign = 'right'; bctx.fillText(tl(t, TY.dec), L - 6, py(t) + 3); }
     bctx.fillStyle = ink; bctx.font = '600 11.5px system-ui, sans-serif'; bctx.textAlign = 'right';
     bctx.fillText(`${mx.short}${mx.unit === '%' ? ' (%)' : ` (${mx.unit})`}, ${mx.jahr} →`, R, B + 32);
     bctx.textAlign = 'left'; bctx.fillText(`↑ ${my_.short}${my_.unit === '%' ? ' (%)' : ` (${my_.unit})`}, ${my_.jahr}`, L - 40, T - 10);
