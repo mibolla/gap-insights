@@ -6,9 +6,9 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210033939';
-import { reduced } from './map.js?v=20261210033939';
-import { main } from './ui.js?v=20261210033939';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210035301';
+import { reduced } from './map.js?v=20261210035301';
+import { main } from './ui.js?v=20261210035301';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
@@ -31,7 +31,7 @@ export function kostenSteps() {
       extra: '<div class="al-big"><b class="num" data-kr="ex"></b><span data-kr="exbeat"></span></div>' },
     { title: 'Die ganze Rechnung: wer bezahlt die Pflege?', text: 'Die Kosten der öffentlichen Hand sind nur eine Seite der Münze. Weniger Kosten für die Gemeinde heisst nicht, dass das System günstiger ist. Am Beispiel der Stadt Zürich: Auf die Restfinanzierung von Kanton und Gemeinden (Heime und Spitex; im Kanton Zürich tragen sie die Gemeinden) stapeln sich die Beiträge der Bewohnerinnen und Bewohner – für die Pflege und für Pension und Betreuung im Heim –, der Krankenversicherer und übrige Beiträge.',
       extra: '<div class="al-big"><b class="num" data-kr="vt"></b><span data-kr="vbeat"></span></div>' },
-    { title: 'Die ganze Rechnung im Kantonsvergleich', text: 'Jetzt für alle Kantone, pro Person ab 80: Wie gross ist die ganze Rechnung, und wer bezahlt welchen Teil? Die Kantone unterscheiden sich weniger im Total als in der Aufteilung – wo die öffentliche Hand wenig zahlt, zahlen Bewohnende oder Krankenversicherer mehr. Klicken Sie auf einen Zahler, um danach zu sortieren, oder wechseln Sie zwischen 2025 und 2045.',
+    { title: 'Die ganze Rechnung im Kantonsvergleich', text: 'Jetzt für alle Kantone, pro Person ab 80: Wie gross ist die ganze Rechnung, und wer bezahlt welchen Teil? Die Kantone unterscheiden sich weniger im Total als in der Aufteilung – wo die öffentliche Hand wenig zahlt, zahlen Bewohnende oder Krankenversicherer mehr. Klicken Sie auf einen Zahler, um danach zu sortieren, und wählen Sie das Jahr: 2015 und 2025 geschätzt, 2035 und 2045 Projektion (Basisfall).',
       extra: '<div class="al-big"><b class="num" data-kr="kt"></b><span data-kr="ktbeat"></span></div>' },
   ];
 }
@@ -343,21 +343,18 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     // transition: the finished Zürich chart, its 2025 slice lights up and flies into the first bar (Stadt Zürich, pro Person ab 80)
     const from = full(my, true);
     ov.querySelector('.kr-voll').classList.add('dimout');
-    const i25 = V.years.indexOf(2025), zc = Object.fromEntries(VL.map(([k]) => [k, V.parts[k][i25] * 1e6 / V.bev80[i25]]));
+    const zcY = (y) => { const i = V.years.indexOf(+y); return i < 0 ? null : Object.fromEntries(VL.map(([k]) => [k, V.parts[k][i] * 1e6 / V.bev80[i]])); }, zc = zcY(2025);
+    const YRS = ['2015', '2025', '2035', '2045'];
     let yr = '2025', sortBy = 'total';
     const ids = Object.keys(K), rowsK = ['CH', 'ZHS', ...ids];
-    const val = (k, y = yr) => (k === 'CH' ? D.voll_ch[y] : k === 'ZHS' ? (y === '2025' ? zc : null) : K[k][y]);
+    const val = (k, y = yr) => (k === 'CH' ? D.voll_ch[y] : k === 'ZHS' ? zcY(y) : K[k][y]);
     const sum = (o) => (o ? VL.reduce((a, [k]) => a + o[k], 0) : 0);
-    const mx = Math.max(...rowsK.flatMap((k) => ['2025', '2045'].map((y) => sum(val(k, y))))) * 1.02;
-    const top = 74, nr = rowsK.length, rowH = (H - top - 40) / (nr + 1.2), x0 = 92, x1 = W - 70, sx = (v) => x0 + v / mx * (x1 - x0);
+    const mx = Math.max(...rowsK.flatMap((k) => YRS.map((y) => sum(val(k, y))))) * 1.02;
+    const top = 104, nr = rowsK.length, rowH = (H - top - 40) / (nr + 1.2), x0 = 92, x1 = W - 70, sx = (v) => x0 + v / mx * (x1 - x0);
     const rY = (r) => top + (r < 2 ? r : r + 1) * rowH + (r >= 2 ? 0.2 * rowH : 0);
     const ticks = []; for (let t = 0; t <= mx; t += 10000) ticks.push(t);
     const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'kr-kv'); ov.appendChild(g);
     g.innerHTML = `<text class="hd big" x="${x0}" y="24">Pflegekosten des ganzen Systems pro Person ab 80, nach Zahler (CHF, <tspan class="yrt">${yr}</tspan>)</text>
-      <g class="leg">${VL.map(([k, lab, col], j) => `<g class="lg" data-k="${k}" tabindex="0" role="button"><rect width="11" height="11" rx="2" fill="${col}"/><text x="15" y="10">${lab}</text></g>`).join('')}
-        <g class="lg on" data-k="total" tabindex="0" role="button"><text y="10">Total</text></g>
-        <g class="yb" data-y="2025" tabindex="0" role="button"><rect width="40" height="17" rx="8"/><text x="20" y="12.5" text-anchor="middle">2025</text></g>
-        <g class="yb" data-y="2045" tabindex="0" role="button"><rect width="40" height="17" rx="8"/><text x="20" y="12.5" text-anchor="middle">2045</text></g></g>
       <g class="ax">${ticks.map((t) => `<line x1="${sx(t)}" x2="${sx(t)}" y1="${top - 4}" y2="${rY(nr - 1) + rowH}"/><text x="${sx(t)}" y="${rY(nr - 1) + rowH + 13}" text-anchor="middle">${fmtInt(t)}</text>`).join('')}</g>
       <g class="rows">${rowsK.map((k) => `<g class="row${k === 'CH' ? ' chrow' : ''}${k === 'ZHS' ? ' zrow' : ''}" data-k="${k}"><title></title>
         ${k === 'ZHS' ? `<image href="${wappen('GDE:261')}" x="4" y="${rowH * 0.1}" width="${rowH * 0.8}" height="${rowH * 0.8}"/>` : `<image href="${wappen(k === 'CH' ? 'CH' : `KT:${k}`)}" x="4" y="${rowH * 0.1}" width="${rowH * 0.8}" height="${rowH * 0.8}"/>`}
@@ -365,9 +362,13 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
         ${VL.map(([kk, , col]) => `<rect class="sg" data-p="${kk}" y="${rowH * 0.14}" height="${rowH * 0.72}" fill="${col}" width="0" x="${x0}"/>`).join('')}
         <text class="tv num" y="${rowH / 2}" dy=".35em"></text></g>`).join('')}</g>
       <g class="fly">${from.map((r, j) => `<rect fill="${VL[j][2]}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`).join('')}</g>`;
-    // legend layout
-    let lx = x0; g.querySelectorAll('.leg .lg').forEach((e) => { e.setAttribute('transform', `translate(${lx} 38)`); lx += e.getBBox().width + 16; });
-    g.querySelectorAll('.leg .yb').forEach((e, i) => e.setAttribute('transform', `translate(${W - 100 + i * 46} 10)`));
+    // HTML toolbar: line 1 payers (click = sort), line 2 year switch
+    box.querySelector('.kr-kvbar')?.remove();
+    const bar = document.createElement('div'); bar.className = 'kr-kvbar'; bar.style.left = `${x0}px`; bar.style.right = '12px';
+    bar.innerHTML = `<div class="kv-leg" role="group" aria-label="Sortieren nach Zahler">${VL.map(([k, lab, col]) => `<button type="button" class="lg" data-k="${k}"><i style="background:${col}"></i>${lab}</button>`).join('')}<button type="button" class="lg" data-k="total">Total</button></div>
+      <div class="kv-yr"><span>Jahr</span><div class="seg" role="radiogroup" aria-label="Jahr">${YRS.map((y) => `<button type="button" class="yb" role="radio" data-y="${y}">${y}${y <= '2025' ? '<small>geschätzt</small>' : '<small>Projektion</small>'}</button>`).join('')}</div>
+      <span class="hint">Klick auf einen Zahler sortiert danach</span></div>`;
+    box.appendChild(bar);
     const R = Object.fromEntries(rowsK.map((k) => [k, g.querySelector(`.row[data-k="${k}"]`)]));
     const order = () => { const ks = ids.slice().sort((a, b) => (sortBy === 'total' ? sum(val(b)) - sum(val(a)) : val(b)[sortBy] - val(a)[sortBy]));
       R.CH.style.transform = `translate(0px, ${rY(0)}px)`; R.ZHS.style.transform = `translate(0px, ${rY(1)}px)`;
@@ -378,11 +379,11 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
         e.style.opacity = o ? 1 : 0.25;
         e.querySelectorAll('.sg').forEach((r) => { const v = o ? o[r.dataset.p] * (grow[k] ?? 1) : 0; r.setAttribute('x', sx(c)); r.setAttribute('width', Math.max(0, sx(c + v) - sx(c))); c += v; });
         const tv = e.querySelector('.tv'); tv.setAttribute('x', sx(c) + 5); tv.textContent = o && (grow[k] ?? 1) >= 1 ? fmtInt(Math.round(sum(o))) : '';
-        e.querySelector('title').textContent = o ? `${k === 'CH' ? 'Schweiz' : k === 'ZHS' ? 'Stadt Zürich' : `Kanton ${name(k)}`} ${yr}: ${VL.map(([kk, lab]) => `${lab} ${chf(o[kk])}`).join(' · ')} · Total ${chf(sum(o))}` : 'Stadt Zürich: nur 2025';
+        e.querySelector('title').textContent = o ? `${k === 'CH' ? 'Schweiz' : k === 'ZHS' ? 'Stadt Zürich' : `Kanton ${name(k)}`} ${yr}: ${VL.map(([kk, lab]) => `${lab} ${chf(o[kk])}`).join(' · ')} · Total ${chf(sum(o))}` : '';
       });
       g.querySelector('.yrt').textContent = yr;
-      g.querySelectorAll('.yb').forEach((e) => e.classList.toggle('on', e.dataset.y === yr));
-      g.querySelectorAll('.lg').forEach((e) => e.classList.toggle('on', e.dataset.k === sortBy));
+      bar.querySelectorAll('.yb').forEach((e) => { e.classList.toggle('on', e.dataset.y === yr); e.setAttribute('aria-checked', e.dataset.y === yr); });
+      bar.querySelectorAll('.lg').forEach((e) => e.classList.toggle('on', e.dataset.k === sortBy));
     };
     const story = () => {
       const ks = ids, tot = ks.map((k) => [k, sum(val(k))]).sort((a, b) => b[1] - a[1]);
@@ -394,22 +395,22 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     };
     order(); const grow = Object.fromEntries(rowsK.map((k) => [k, 0])); draw(grow); story();
     const wire = () => {
-      g.querySelectorAll('.lg').forEach((e) => { const f = () => { sortBy = e.dataset.k; order(); draw({}); }; e.onclick = f; e.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } }; });
-      g.querySelectorAll('.yb').forEach((e) => { const f = () => { yr = e.dataset.y; order(); draw({}); story(); }; e.onclick = f; e.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } }; });
+      bar.querySelectorAll('.lg').forEach((e) => { e.onclick = () => { sortBy = e.dataset.k; order(); draw({}); }; });
+      bar.querySelectorAll('.yb').forEach((e) => { e.onclick = () => { yr = e.dataset.y; order(); draw({}); story(); }; });
     };
     // animation: 0–1.0 s dim Zürich chart · 1.0–2.4 s 2025 slice flies to the «Stadt ZH» row · then the Kantone grow row by row
     const fl = [...g.querySelectorAll('.fly rect')], zr = R.ZHS, zy = rY(1);
     const to = (() => { let c = 0; return VL.map(([k]) => { const r = { x: sx(c), y: zy + rowH * 0.14, w: sx(c + zc[k]) - sx(c), h: rowH * 0.72 }; c += zc[k]; return r; }); })();
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), L = (a, b, t) => a + (b - a) * t;
     g.classList.add('intro');
-    if (reduced()) { ov.querySelector('.kr-voll')?.remove(); g.querySelector('.fly').remove(); g.classList.remove('intro'); draw({}); wire(); return; }
+    if (reduced()) { bar.classList.add('in'); ov.querySelector('.kr-voll')?.remove(); g.querySelector('.fly').remove(); g.classList.remove('intro'); draw({}); wire(); return; }
     const ks = order(); let t = 0;
     loop(my, (dt) => {
       t += run ? dt : 0;
       const e = ease(Math.max(0, Math.min(1, (t - 1.0) / 1.4)));
       fl.forEach((r, j) => { r.setAttribute('x', L(from[j].x, to[j].x, e)); r.setAttribute('y', L(from[j].y, to[j].y, e)); r.setAttribute('width', L(from[j].w, to[j].w, e)); r.setAttribute('height', L(from[j].h, to[j].h, e)); });
       if (t > 1.0) ov.querySelector('.kr-voll')?.classList.add('gone');
-      if (t > 1.6) g.classList.remove('intro');
+      if (t > 1.6) { g.classList.remove('intro'); bar.classList.add('in'); }
       if (t > 2.4) { g.querySelector('.fly')?.remove(); grow.ZHS = 1; }
       const t2 = t - 2.5;
       grow.CH = Math.max(0, Math.min(1, t2 / 0.6));
@@ -423,11 +424,11 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
   let restartRace = null, cur = 0;
   const go = async (st) => {
     cur = st || 0; const my = ++gen; D = D || await load(); if (!live(my)) return;
-    size(); ov.innerHTML = '';
+    size(); ov.innerHTML = ''; box.querySelector('.kr-kvbar')?.remove();
     if (st === 1) perspective(my); else if (st === 2) example(my); else if (st === 3) full(my); else if (st === 4) cantons(my); else restartRace = race(my);
   };
   (async () => { D = await load(); if (!alive()) return; go(opts.initStep ? opts.initStep() || 0 : 0); })();
-  const watch = () => { if (!alive()) { gen++; ov.remove(); box.classList.remove('kr-mode'); box.style.height = ''; return; } requestAnimationFrame(watch); };
+  const watch = () => { if (!alive()) { gen++; ov.remove(); box.querySelector('.kr-kvbar')?.remove(); box.classList.remove('kr-mode'); box.style.height = ''; return; } requestAnimationFrame(watch); };
   requestAnimationFrame(watch);
   if (opts.ctl) opts.ctl.go = (st) => go(st || 0);
   setTimeout(() => {

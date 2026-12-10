@@ -1,5 +1,5 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261210033939';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261210035301';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -7,16 +7,17 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261210033939';
-import { omnibox } from './search.js?v=20261210033939';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261210033939';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261210033939';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261210033939';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261210033939';
-import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261210033939';
-import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261210033939';
-import { esc, main } from './ui.js?v=20261210033939';
-import { loadProg, pval, roundProg } from './prog.js?v=20261210033939';
+import { createMap, legendHTML, reduced } from './map.js?v=20261210035301';
+import { omnibox } from './search.js?v=20261210035301';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261210035301';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261210035301';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261210035301';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261210035301';
+import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261210035301';
+import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261210035301';
+import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261210035301';
+import { esc, main } from './ui.js?v=20261210035301';
+import { loadProg, pval, roundProg } from './prog.js?v=20261210035301';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
@@ -97,6 +98,11 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
     text: `kosten Pflegeheime und Spitex die Gemeinden ${KK.y1} pro Einwohnerin und Einwohner in der Schweiz – ${KK.y0} waren es CHF ${fmtInt(Math.round(KK.ch0))}. Die Kantone laufen um die Wette: Wer liegt vorne, wer holt auf? Alle zehn Jahre hält das Rennen an und zeigt, wie stark jeder Kanton in den letzten zehn Jahren zugelegt hat. Die rote Linie ist die Schweiz.`,
     extra: kostenExtra, src: KK.src, thema: 'inanspruchnahme', q: 'plaetze', cap: `Pflegekosten der Gemeinden pro Einwohner/in nach Kanton, ${KK.y0}–${KK.y1}`, steps: kostenSteps(), ctl: {} } : null;
   if (kostCh) kostCh.map = (m, t, alive) => kostenChapter(m, t, alive, { scope: document.getElementById('story'), ctl: kostCh.ctl, initStep: () => kostCh.s || 0 });
+  const FI = fwIntro();
+  const fwCh = { id: 'feuer', title: 'Feuerwerk der Regionen', big: FI.big, text: FI.text, extra: fwExtra,
+    src: `BFS STATPOP; BAG / SOMED und Spitex-Statistik ${M.jahr} (Heim am Wohnort und Spitex regional verteilt wie im GAP-Planungstool)`,
+    thema: 'alter', q: 'entwicklung', cap: 'Von der Schweiz zur Gemeinde: jede Ebene streut weiter', steps: fwSteps(), ctl: {} };
+  fwCh.map = (m, t, alive) => fwChapter(m, t, alive, { scope: document.getElementById('story'), ctl: fwCh.ctl, initStep: () => fwCh.s || 0 });
   const chapters = [
     { n: 'Story 1', title: 'Älter werden', big: `${plusMinus(ch('g80'))} %`, text: `So stark ist die Zahl der Menschen ab 80 Jahren in der Schweiz von ${y0} bis ${y1} gewachsen. Der Anteil der Menschen ab 65 beträgt heute ${fmt(ch('a65'), 'a65')} %. Die Karte zeigt den Anteil der über 80-Jährigen in jeder Gemeinde.`,
       src: `BFS STATPOP ${y0}–${y1}`, map: (m, t) => colourBy(m, 'a80', 'gde', t), thema: 'alter', q: 'entwicklung', cap: `Anteil der Menschen ab 80 Jahren, ${y1}` },
@@ -129,6 +135,7 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
       src: 'BFS-Szenarien 2025–2055, regionalisiert (HSLU)', map: (m, t, alive) => colourProg(m, 'p_b80', 2040, 'Zunahme 80+ 2024–2040', t, alive),
       thema: 'alter', q: 'zukunft80', cap: 'Zunahme der Menschen ab 80 bis 2040, BFS mittel (in %)' },
     ...(kostCh ? [kostCh] : []),
+    fwCh,
   ];
 
   const EXP = window.GAP_EXPORT || null;
