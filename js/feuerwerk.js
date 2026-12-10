@@ -2,9 +2,9 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210035742';
-import { reduced } from './map.js?v=20261210035742';
-import { main } from './ui.js?v=20261210035742';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210040935';
+import { reduced } from './map.js?v=20261210040935';
+import { main } from './ui.js?v=20261210040935';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },
@@ -109,7 +109,12 @@ export function fwChapter(map, setTip, alive, opts = {}) {
     KT.forEach((r) => node(r, 1, ch));
     BZ.forEach((r) => { const p = byId.get(`KT:${r.kt}`); if (p) node(r, 2, p); });
     GD.forEach((r) => { const p = byId.get(r.bez) || byId.get(`KT:${r.kt}`); if (p) node(r, 3, p); });
-    const SZ = [34, 22, 13, 0];
+    // sizes follow the population (power law, clamped): Wappen width in px (Schweiz, Kantone, Bezirke), dot radius for Gemeinden
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    N.forEach((n) => { const p = n.r.pop || 1;
+      n.sz = [40, clamp(1.25 * Math.pow(p, 0.23), 14, 34), clamp(0.9 * Math.pow(p, 0.25), 8, 22), clamp(0.11 * Math.pow(p, 0.35), 1.3, 9)][n.lvl]; });
+    const GDS = N.filter((n) => n.lvl === 3).sort((a, b) => b.sz - a.sz);      // big Gemeinden first, small ones stay visible on top
+    let tDone = 1e9;
     const sparks = [], rings = [];
     let t = 0; const ev = [];                          // scheduled events [time, fn]
     let ei = 0;
@@ -147,7 +152,7 @@ export function fwChapter(map, setTip, alive, opts = {}) {
     // single-Bezirk Kantone: their Gemeinden hang on the Kanton directly
     N.filter((n) => n.lvl === 1 && n.kids.some((c) => c.lvl === 3)).forEach((k) => at(s - 0.2, () => explode(k, 0.006, 1.05, 0.42)));
     const tEnd = s + 1.6;
-    at(tEnd, () => { done = true; rings.push({ x: ch.tx, y: ch.ty, t0: t, col: '#d62828', r: Math.max(W, H) * 0.6, slow: true }); });
+    at(tEnd, () => { done = true; tDone = t; rings.push({ x: ch.tx, y: ch.ty, t0: t, col: '#d62828', r: Math.max(W, H) * 0.6, slow: true }); });
     let done = false, hover = null, looping = false;
 
     const deposit = (n) => {
@@ -196,27 +201,32 @@ export function fwChapter(map, setTip, alive, opts = {}) {
       for (const p of sparks) { const a = 1 - p.age / p.life; ctx.globalAlpha = a; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (0.6 + a), 0, 6.283); ctx.fill(); }
       ctx.restore(); ctx.globalAlpha = 1;
       // Gemeinden (dots), then Bezirke, Kantone, Schweiz (Wappen)
-      for (const n of N) { if (n.lvl !== 3 || n.st === 'wait') continue;
-        const tw = n.st === 'land' ? Math.max(0, 1 - (t - n.tl) / 0.5) : 1;
-        ctx.fillStyle = ktCol(n.r.kt, 0.85, 50); ctx.beginPath(); ctx.arc(n.x, n.y, 2.1 + tw * 1.2, 0, 6.283); ctx.fill();
-        if (tw > 0) { ctx.fillStyle = `rgba(255,255,240,${tw * 0.8})`; ctx.beginPath(); ctx.arc(n.x, n.y, 1.1, 0, 6.283); ctx.fill(); } }
+      for (const n of GDS) { if (n.st === 'wait') continue;
+        const tw = n.st === 'land' ? Math.max(0, 1 - (t - n.tl) / 0.5) : 1, r = n.sz + tw * Math.min(1.4, 0.6 + n.sz * 0.25);
+        ctx.fillStyle = ktCol(n.r.kt, n.sz > 4 ? 0.7 : 0.85, 50); ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.283); ctx.fill();
+        if (n.sz > 4) { ctx.strokeStyle = ktCol(n.r.kt, 0.95, 38); ctx.lineWidth = 0.8; ctx.stroke(); }
+        if (tw > 0) { ctx.fillStyle = `rgba(255,255,240,${tw * 0.8})`; ctx.beginPath(); ctx.arc(n.x, n.y, Math.max(0.9, n.sz * 0.45), 0, 6.283); ctx.fill(); } }
+      const fin = Math.max(0, Math.min(1, (t - tDone) / 0.9));        // finale: Schweiz and Kantone come back in full
       for (const lvl of [2, 1, 0]) for (const n of N) {
         if (n.lvl !== lvl || n.st === 'wait') continue;
-        let sz = SZ[lvl], a = 1;
-        if (n.st === 'burst') { const u = Math.min(1, (t - n.tb) / 0.5); a = lvl === 0 ? 1 - 0.15 * u : 1 - 0.62 * u; sz *= 1 + 0.5 * Math.sin(Math.min(1, u * 2) * Math.PI) - (lvl === 0 ? 0 : 0.25 * u); }
+        let sz = n.sz, a = 1;
+        if (n.st === 'burst') { const u = Math.min(1, (t - n.tb) / 0.5), back = lvl < 2 ? fin : 0;
+          a = lvl === 0 ? 1 - 0.15 * u * (1 - back) : 1 - 0.62 * u * (1 - back); sz *= 1 + 0.5 * Math.sin(Math.min(1, u * 2) * Math.PI) - (lvl === 0 ? 0 : 0.25 * u * (1 - back)); }
+        const halo = lvl < 2 && fin > 0; if (halo) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 5 * fin; }
         if (n.st === 'land') { const u = Math.min(1, (t - n.tl) / 0.35); sz *= 1 + 0.25 * Math.sin(u * Math.PI); }
         ctx.globalAlpha = a;
         if (n.im && n.im.complete && n.im.naturalWidth) { const r = n.im.naturalHeight / n.im.naturalWidth; const w = sz / Math.max(1, r), h = w * r;
           ctx.drawImage(n.im, n.x - w / 2, n.y - h / 2, w, h); }
         else { ctx.fillStyle = n.col; ctx.beginPath(); ctx.arc(n.x, n.y, sz / 3, 0, 6.283); ctx.fill(); }
+        if (halo) ctx.restore();
         if (lvl === 1 && n.st !== 'fly' && t > 4.2) { ctx.font = '700 9.5px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.globalAlpha = a * 0.9; ctx.fillText(n.r.kt, n.x + sz / 2 + 2, n.y + 3); }
         if (lvl === 0 && n.st !== 'fly') { ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#d62828'; ctx.fillText(`Schweiz ${fmtV(fv('CH', D.x), D.x)} · ${fmtV(fv('CH', D.y), D.y)}`, n.x + sz / 2 + 4, n.y - sz / 2 + 2); }
       }
       ctx.globalAlpha = 1;
-      if (hover) { ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hover.x, hover.y, hover.lvl === 3 ? 6 : SZ[hover.lvl] / 2 + 4, 0, 6.283); ctx.stroke(); }
+      if (hover) { ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hover.x, hover.y, hover.lvl === 3 ? hover.sz + 4 : hover.sz / 2 + 4, 0, 6.283); ctx.stroke(); }
     };
 
-    const reducedRun = () => { N.forEach((n) => { n.x = n.tx; n.y = n.ty; n.st = n.kids.length ? 'burst' : 'land'; n.tb = -9; n.tl = -9; }); t = 99; done = true; draw(); };
+    const reducedRun = () => { N.forEach((n) => { n.x = n.tx; n.y = n.ty; n.st = n.kids.length ? 'burst' : 'land'; n.tb = -9; n.tl = -9; }); t = 99; tDone = 0; done = true; draw(); };
     if (reduced()) { reducedRun(); }
     else {
       let last = performance.now(); looping = true;
@@ -229,7 +239,7 @@ export function fwChapter(map, setTip, alive, opts = {}) {
     cv.onmousemove = (e) => {
       const b = cv.getBoundingClientRect(), mx0 = e.clientX - b.left, my0 = e.clientY - b.top;
       let best = null, bd = 12;
-      for (const n of N) { if (n.st === 'wait' || n.st === 'fly') continue; const d0 = Math.hypot(n.x - mx0, n.y - my0) - (n.lvl < 3 ? SZ[n.lvl] / 3 : 0); if (d0 < bd) { bd = d0; best = n; } }
+      for (const n of N) { if (n.st === 'wait' || n.st === 'fly') continue; const d0 = Math.hypot(n.x - mx0, n.y - my0) - (n.lvl < 3 ? n.sz / 3 : n.sz); if (d0 < bd) { bd = d0; best = n; } }
       hover = best;
       if (!best) { tip.hidden = true; if (!looping) draw(); return; }
       const lab = { 0: 'Schweiz', 1: 'Kanton', 2: 'Bezirk', 3: 'Gemeinde' }[best.lvl];

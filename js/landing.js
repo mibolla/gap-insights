@@ -1,5 +1,5 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261210035742';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261210040935';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -7,17 +7,17 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261210035742';
-import { omnibox } from './search.js?v=20261210035742';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261210035742';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261210035742';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261210035742';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261210035742';
-import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261210035742';
-import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261210035742';
-import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261210035742';
-import { esc, main } from './ui.js?v=20261210035742';
-import { loadProg, pval, roundProg } from './prog.js?v=20261210035742';
+import { createMap, legendHTML, reduced } from './map.js?v=20261210040935';
+import { omnibox } from './search.js?v=20261210040935';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261210040935';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261210040935';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261210040935';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261210040935';
+import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261210040935';
+import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261210040935';
+import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261210040935';
+import { esc, main } from './ui.js?v=20261210040935';
+import { loadProg, pval, roundProg } from './prog.js?v=20261210040935';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
