@@ -2,9 +2,9 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210094437';
-import { reduced } from './map.js?v=20261210094437';
-import { main } from './ui.js?v=20261210094437';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210094941';
+import { reduced } from './map.js?v=20261210094941';
+import { main } from './ui.js?v=20261210094941';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },
@@ -237,7 +237,6 @@ export function fwChapter(map, setTip, alive, opts = {}) {
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(bg, 0, 0, W, H); ctx.drawImage(dep, 0, 0, W, H);
       // reference cross of the Schweiz
-      if (ch.st === 'land' || ch.st === 'burst') { ctx.save(); ctx.strokeStyle = 'rgba(214,40,40,.35)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(ch.tx, T); ctx.lineTo(ch.tx, B); ctx.moveTo(L, ch.ty); ctx.lineTo(R, ch.ty); ctx.stroke(); ctx.restore(); }
       // rings
       for (let i = rings.length - 1; i >= 0; i--) { const g = rings[i], a = (t - g.t0) / (g.slow ? 2.2 : 0.7); if (a > 1) { rings.splice(i, 1); continue; }
         ctx.strokeStyle = g.col; ctx.globalAlpha = (1 - a) * (g.slow ? 0.25 : 0.7); ctx.lineWidth = g.slow ? 2 : 2.5 * (1 - a) + 0.5;
@@ -278,7 +277,6 @@ export function fwChapter(map, setTip, alive, opts = {}) {
         else { ctx.fillStyle = n.col; ctx.beginPath(); ctx.arc(n.x, n.y, sz / 3, 0, 6.283); ctx.fill(); }
         if (halo) ctx.restore();
         if (lvl === 1 && n.st !== 'fly' && t > 4.2) { ctx.font = '700 9.5px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.globalAlpha = a * 0.9; ctx.fillText(n.r.kt, n.x + sz / 2 + 2, n.y + 3); }
-        if (lvl === 0 && n.st !== 'fly') { ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#d62828'; ctx.fillText(`Schweiz ${fmtV(fv('CH', D.x), D.x)} · ${fmtV(fv('CH', D.y), D.y)}`, n.x + sz / 2 + 4, n.y - sz / 2 + 2); }
       }
       ctx.globalAlpha = 1;
       mDraw();
@@ -318,5 +316,5 @@ export function fwChapter(map, setTip, alive, opts = {}) {
     q('play').forEach((b) => { b.textContent = run ? 'Pause' : 'Abspielen'; b.onclick = () => { run = !run; q('play').forEach((x) => { x.textContent = run ? 'Pause' : 'Abspielen'; }); }; });
     q('restart').forEach((b) => { b.onclick = () => { run = true; q('play').forEach((x) => { x.textContent = 'Pause'; }); go(cur); }; });
   }, 0);
-  return `<div class="legend fw-leg"><span><b>Wappen:</b> Schweiz → Kantone → Bezirke</span><span><i class="fw-dot"></i> Gemeinden (Farbe = Kanton)</span><span><i class="fw-x"></i> Schweiz (Kreuz)</span><span class="small muted">Fahren Sie mit der Maus über einen Punkt.</span></div>`;
+  return `<div class="legend fw-leg"><span><b>Wappen:</b> Schweiz → Kantone → Bezirke</span><span><i class="fw-dot"></i> Gemeinden (Farbe = Kanton)</span><span class="small muted">Fahren Sie mit der Maus über einen Punkt.</span></div>`;
 }
