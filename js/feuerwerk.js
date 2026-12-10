@@ -2,9 +2,9 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210040935';
-import { reduced } from './map.js?v=20261210040935';
-import { main } from './ui.js?v=20261210040935';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210093152';
+import { reduced } from './map.js?v=20261210093152';
+import { main } from './ui.js?v=20261210093152';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },
@@ -49,6 +49,10 @@ export const fwExtra = '<div class="fw-ctrl"><button class="btn small" type="but
 const KTS = ['ZH', 'BE', 'LU', 'UR', 'SZ', 'OW', 'NW', 'GL', 'ZG', 'FR', 'SO', 'BS', 'BL', 'SH', 'AR', 'AI', 'SG', 'GR', 'AG', 'TG', 'TI', 'VD', 'VS', 'NE', 'GE', 'JU'];
 const ktCol = (kt, a = 1, l = 52) => { const i = KTS.indexOf(kt); const h = (i * 137.508 + 200) % 360; return `hsla(${h.toFixed(0)},72%,${l}%,${a})`; };
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const easeBack = (t) => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+let GEO = null;                                         // Path2D of the Swiss map (data/geo.json: 1000 px wide box)
+const geo = () => { if (GEO || !S.geo) return GEO; const G = S.geo, P = (d) => new Path2D(d), M = (o) => Object.fromEntries(Object.entries(o).map(([k, d]) => [k, P(d)]));
+  GEO = { w: G.w, h: G.h, ch: P(G.ch), kt: M(G.kt), bez: M(G.bez), gde: M(G.gde), c: G.c }; return GEO; };
 const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export function fwChapter(map, setTip, alive, opts = {}) {
@@ -115,6 +119,51 @@ export function fwChapter(map, setTip, alive, opts = {}) {
       n.sz = [40, clamp(1.25 * Math.pow(p, 0.23), 14, 34), clamp(0.9 * Math.pow(p, 0.25), 8, 22), clamp(0.11 * Math.pow(p, 0.35), 1.3, 9)][n.lvl]; });
     const GDS = N.filter((n) => n.lvl === 3).sort((a, b) => b.sz - a.sz);      // big Gemeinden first, small ones stay visible on top
     let tDone = 1e9;
+    // ---- silhouette of the Schweiz (top right): borders draw on, Kantone wash in, Gemeinden fill as their dots land
+    const Gm = geo(), mw = Math.min(300, (R - L) * 0.32), ms = Gm ? mw / Gm.w : 1, mh = Gm ? Gm.h * ms : 0, mx0 = R - mw - 8, my0 = T + 8;
+    const mini = document.createElement('canvas'), mctx = mini.getContext('2d');
+    mini.width = mw * DPR; mini.height = mh * DPR; mctx.setTransform(DPR * ms, 0, 0, DPR * ms, 0, 0);
+    const surf = css('--surface', '#fff'), mAnim = [];
+    const mPush = (n) => { if (!Gm) return; const k = n.id.split(':')[1];
+      if (n.lvl === 1 && Gm.kt[k]) mAnim.push({ kind: 'wash', p: Gm.kt[k], kt: n.r.kt, t0: t + 0.35, dur: 1.2 });
+      if (n.lvl === 2 && Gm.bez[k]) mAnim.push({ kind: 'bez', p: Gm.bez[k], kt: n.r.kt, t0: t + 0.3, dur: 0.8 });
+      if (n.lvl === 3 && Gm.gde[k]) mAnim.push({ kind: 'gde', p: Gm.gde[k], kt: n.r.kt, c: Gm.c[k], t0: t + 0.45 + Math.random() * 0.75, dur: 0.9 + Math.random() * 0.5 }); };   // latency: the ink follows the dot
+    const mBake = (a) => {                                  // finished animation → permanent layer
+      if (a.kind === 'wash') { mctx.fillStyle = ktCol(a.kt, 0.13, 60); mctx.fill(a.p); }
+      if (a.kind === 'bez') { mctx.strokeStyle = ktCol(a.kt, 0.45, 40); mctx.lineWidth = 0.6 / ms; mctx.stroke(a.p); }
+      if (a.kind === 'gde') { mctx.fillStyle = ktCol(a.kt, 0.92, 52); mctx.fill(a.p); mctx.strokeStyle = surf; mctx.globalAlpha = 0.55; mctx.lineWidth = 0.35 / ms; mctx.stroke(a.p); mctx.globalAlpha = 1; } };
+    const mDraw = () => {
+      if (!Gm) return;
+      ctx.save();
+      ctx.globalAlpha = 0.86; ctx.fillStyle = surf; ctx.beginPath(); ctx.roundRect(mx0 - 8, my0 - 8, mw + 16, mh + 24, 10); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.drawImage(mini, mx0, my0, mw, mh);
+      ctx.translate(mx0, my0); ctx.scale(ms, ms);
+      for (let i = mAnim.length - 1; i >= 0; i--) {            // live strokes of the brush
+        const a = mAnim[i], u = Math.min(1, (t - a.t0) / a.dur);
+        if (u < 0) continue;
+        if (u >= 1) { mBake(a); mAnim.splice(i, 1); continue; }
+        if (a.kind === 'wash') { ctx.fillStyle = ktCol(a.kt, 0.13 * u, 60); ctx.fill(a.p); ctx.strokeStyle = ktCol(a.kt, 0.9 * (1 - u), 45); ctx.lineWidth = 2.2 / ms; ctx.stroke(a.p); }
+        if (a.kind === 'bez') { ctx.strokeStyle = ktCol(a.kt, 0.45 * u + 0.5 * (1 - u), 40); ctx.lineWidth = (0.6 + 1.6 * (1 - u)) / ms; ctx.stroke(a.p); }
+        if (a.kind === 'gde') { const e = easeBack(u), [cx, cy] = a.c || [0, 0];
+          ctx.save(); ctx.translate(cx, cy); ctx.scale(Math.max(0.05, e), Math.max(0.05, e)); ctx.translate(-cx, -cy);
+          ctx.globalAlpha = 1; ctx.fillStyle = ktCol(a.kt, 0.25 + 0.67 * u * u, 52 + 30 * (1 - u)); ctx.fill(a.p);
+          if (u < 0.5) { ctx.globalAlpha = 1 - u * 2; ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 1.4 / ms; ctx.stroke(a.p); }
+          ctx.restore(); ctx.globalAlpha = 1; }
+      }
+      // borders on top: the outline of the Schweiz and the Kantone draw on at the start (pen stroke)
+      const draw0 = Math.min(1, t / 1.8), dash = 2600;
+      ctx.lineJoin = 'round'; ctx.setLineDash([dash, dash]); ctx.lineDashOffset = dash * (1 - easeIO(draw0));
+      ctx.strokeStyle = ink; ctx.globalAlpha = 0.55; ctx.lineWidth = 0.7 / ms;
+      for (const p of Object.values(Gm.kt)) ctx.stroke(p);
+      ctx.globalAlpha = 0.9; ctx.lineWidth = 1.3 / ms; ctx.stroke(Gm.ch);
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      if (hover && hover.lvl === 3 && Gm.gde[hover.id.split(':')[1]]) { ctx.strokeStyle = ink; ctx.lineWidth = 2 / ms; ctx.stroke(Gm.gde[hover.id.split(':')[1]]); }
+      if (hover && hover.lvl === 1 && Gm.kt[hover.r.kt]) { ctx.strokeStyle = ink; ctx.lineWidth = 2 / ms; ctx.stroke(Gm.kt[hover.r.kt]); }
+      ctx.restore();
+      const nG = GDS.filter((n) => n.st === 'land' || n.st === 'burst').length;
+      ctx.font = '600 10px system-ui, sans-serif'; ctx.fillStyle = faint; ctx.textAlign = 'left';
+      ctx.fillText(nG ? `${fmtInt(nG)} von ${fmtInt(GDS.length)} Gemeinden · Farbe = Kanton` : 'Kantone und Gemeinden · Farbe = Kanton', mx0, my0 + mh + 10);
+    };
     const sparks = [], rings = [];
     let t = 0; const ev = [];                          // scheduled events [time, fn]
     let ei = 0;
@@ -169,7 +218,7 @@ export function fwChapter(map, setTip, alive, opts = {}) {
         n.x = v * v * n.fx + 2 * v * e * n.cx + e * e * n.tx; n.y = v * v * n.fy + 2 * v * e * n.cy + e * e * n.ty;
         n.trail.push([n.x, n.y]); if (n.trail.length > [26, 18, 14, 10][n.lvl]) n.trail.shift();
         if (Math.random() < [1, 0.7, 0.45, 0.3][n.lvl]) deposit(n);
-        if (u >= 1) { n.st = 'land'; n.tl = t; n.x = n.tx; n.y = n.ty; if (n.lvl === 0) burst(n, 24, 0.35, '#ffd166'); }
+        if (u >= 1) { n.st = 'land'; n.tl = t; n.x = n.tx; n.y = n.ty; if (n.lvl === 0) burst(n, 24, 0.35, '#ffd166'); mPush(n); }
       }
       for (const p of sparks) { p.age += dt; p.vx *= 0.985; p.vy = p.vy * 0.985 + 140 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
       for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].age > sparks[i].life) sparks.splice(i, 1);
@@ -223,14 +272,15 @@ export function fwChapter(map, setTip, alive, opts = {}) {
         if (lvl === 0 && n.st !== 'fly') { ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#d62828'; ctx.fillText(`Schweiz ${fmtV(fv('CH', D.x), D.x)} · ${fmtV(fv('CH', D.y), D.y)}`, n.x + sz / 2 + 4, n.y - sz / 2 + 2); }
       }
       ctx.globalAlpha = 1;
+      mDraw();
       if (hover) { ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hover.x, hover.y, hover.lvl === 3 ? hover.sz + 4 : hover.sz / 2 + 4, 0, 6.283); ctx.stroke(); }
     };
 
-    const reducedRun = () => { N.forEach((n) => { n.x = n.tx; n.y = n.ty; n.st = n.kids.length ? 'burst' : 'land'; n.tb = -9; n.tl = -9; }); t = 99; tDone = 0; done = true; draw(); };
+    const reducedRun = () => { N.forEach((n) => { n.x = n.tx; n.y = n.ty; n.st = n.kids.length ? 'burst' : 'land'; n.tb = -9; n.tl = -9; }); t = 99; tDone = 0; done = true; N.forEach((n) => { mPush(n); }); mAnim.splice(0).forEach(mBake); draw(); };
     if (reduced()) { reducedRun(); }
     else {
       let last = performance.now(); looping = true;
-      const quiet = () => done && !sparks.length && !rings.length && N.every((n) => n.st !== 'fly' && !n.trail.length);
+      const quiet = () => done && !mAnim.length && !sparks.length && !rings.length && N.every((n) => n.st !== 'fly' && !n.trail.length);
       const frame = (now) => { if (!live(my)) { looping = false; return; } const dt = Math.min(0.05, (now - last) / 1000); last = now;
         if (run) step(dt); draw(); if (quiet()) { looping = false; return; } requestAnimationFrame(frame); };
       requestAnimationFrame(frame);

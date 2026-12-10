@@ -6,14 +6,15 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210040935';
-import { reduced } from './map.js?v=20261210040935';
-import { main } from './ui.js?v=20261210040935';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210093152';
+import { reduced } from './map.js?v=20261210093152';
+import { main } from './ui.js?v=20261210093152';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
 const NS = 'http://www.w3.org/2000/svg';
-const SPEED = 2.2, STOP = 4.2, STOPS = [2025, 2035, 2045];
+const FLY = 1.7;                                          // flight of the 2015 circles into the line chart (s)
+const SPEED = 3.2, STOP = 4.2, STOPS = [2025, 2035, 2045];
 const GCOL = ['#FBEDE0', '#F6C9A0', '#EE9A55', '#D9620F'];   // growth in 10 years: < 20 % · 20–40 · 40–60 · ≥ 60 % (as in the GAP-Planungstool)
 const gcls = (p) => (p < 20 ? 0 : p < 40 ? 1 : p < 60 ? 2 : 3);
 const chf = (v) => `CHF ${fmtInt(Math.round(v))}`;
@@ -245,9 +246,9 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), L2 = (a, b, t) => a + (b - a) * t;
     let t = 0;
     loop(my, (dt) => {
-      t += dt; const e = ease(Math.min(1, t / 2.4));
+      t += dt; const e = ease(Math.min(1, t / FLY));
       F.forEach(({ k, g, f, to, v1 }, i) => {
-        const d = Math.max(0, Math.min(1, (t - i * 0.025) / 2.4)), q2 = ease(d);
+        const d = Math.max(0, Math.min(1, (t - i * 0.018) / FLY)), q2 = ease(d);
         const c = g.querySelector('circle'), im = g.querySelector('image'), tx = g.querySelector('text');
         c.setAttribute('cx', L2(f.cx, to.cx, q2)); c.setAttribute('cy', L2(f.cy, to.cy, q2)); c.setAttribute('r', L2(f.r, to.r, q2));
         im.setAttribute('x', L2(f.ix, to.ix, q2)); im.setAttribute('y', L2(f.iy, to.iy, q2)); im.setAttribute('width', L2(f.iw, to.iw, q2)); im.setAttribute('height', L2(f.ih, to.ih, q2));
@@ -255,7 +256,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
         tx.textContent = `${k} ${fmtInt(Math.round(L2(f.v0, v1, q2)))}`;
       });
       root.style.setProperty('--intro', e.toFixed(3));
-      if (t >= 2.4 + F.length * 0.025 + 0.3) { fly.remove(); root.classList.remove('intro'); root.style.removeProperty('--intro'); startRace(); return false; }
+      if (t >= FLY + F.length * 0.018 + 0.2) { fly.remove(); root.classList.remove('intro'); root.style.removeProperty('--intro'); startRace(); return false; }
     });
   };
 
