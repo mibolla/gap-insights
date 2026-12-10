@@ -2,14 +2,14 @@
 // The Schweiz rises as a rocket and lands at its position; it bursts and the 26 Kantone fly out to theirs, then every
 // Kanton bursts into its Bezirke, and every Bezirk into its Gemeinden – each level more dispersed than the one before.
 // Flying Wappen leave a glowing trail and a faint deposit on the chart. Three steps, three diagrams.
-import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210100504';
-import { reduced } from './map.js?v=20261210100504';
-import { main } from './ui.js?v=20261210100504';
+import { S, region, val, fmt, fmtInt, wappen } from './store.js?v=20261210100834';
+import { reduced } from './map.js?v=20261210100834';
+import { main } from './ui.js?v=20261210100834';
 
 export const FW_DIAG = [
   { x: 'a80', y: 'g80', title: 'Wo die Hochbetagten leben – und wo sie mehr werden' },
-  { x: 'a80', y: 'aph_ir80', title: 'Mehr Hochbetagte, mehr Heim?', ylim: [0, 700] },
-  { x: 'spx_kl65', y: 'aph_ir80', title: 'Heim oder Spitex?', ylim: [0, 700] },
+  { x: 'a80', y: 'aph_ir80', title: 'Mehr Hochbetagte, mehr Heim?', ylim: [0, 600] },
+  { x: 'spx_kl65', y: 'aph_ir80', title: 'Heim oder Spitex?', ylim: [0, 600] },
 ];
 const meta = (id) => S.meta.indicators.find((i) => i.id === id);
 const fv = (id, ind) => { const v = val(ind, id); return v == null || !Number.isFinite(v) ? null : v; };
