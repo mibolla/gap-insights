@@ -6,9 +6,9 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210025927';
-import { reduced } from './map.js?v=20261210025927';
-import { main } from './ui.js?v=20261210025927';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210031911';
+import { reduced } from './map.js?v=20261210031911';
+import { main } from './ui.js?v=20261210031911';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
@@ -29,6 +29,8 @@ export function kostenSteps() {
       extra: '<div class="al-big"><b class="num" data-kr="year2"></b><span data-kr="beat2"></span></div>' },
     { title: 'Ein Beispiel: die Stadt Zürich', text: 'Die Linie ist der Basisfall, das Band die Spanne der Szenarien: tief (BFS tief, verkürzte Pflegedauer, Heimentlastung, 1 % Kostenwachstum) bis hoch (Wohnkalkulator Sz1, verlängerte Pflegedauer, 2 % Kostenwachstum). Die rote Linie ist die Schweiz. Je weiter in der Zukunft, desto breiter das Band – die Richtung ist aber klar: nach oben.',
       extra: '<div class="al-big"><b class="num" data-kr="ex"></b><span data-kr="exbeat"></span></div>' },
+    { title: 'Die ganze Rechnung: wer bezahlt die Pflege?', text: 'Die Kosten der Gemeinde sind nur eine Seite der Münze. Weniger Kosten für die Gemeinde heisst nicht, dass das System günstiger ist. Am Beispiel der Stadt Zürich: Auf die Kosten der Gemeinde (Restfinanzierung Heime und Spitex) stapeln sich die Beiträge der Bewohnerinnen und Bewohner – für die Pflege und für Pension und Betreuung im Heim –, der Krankenversicherer und übrige Beiträge.',
+      extra: '<div class="al-big"><b class="num" data-kr="vt"></b><span data-kr="vbeat"></span></div>' },
   ];
 }
 
@@ -280,12 +282,63 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     loop(my, (dt) => { t += dt; const f = Math.min(1, t / 3.2); rv.setAttribute('width', Math.max(0, (x1 - x0 + 4) * f)); ends.style.opacity = f >= 1 ? 1 : 0; if (f >= 1 && t > 9) t = 0; });
   };
 
+
+  // ---------------------------------------------------------------- step 3: the whole bill – Stadt Zürich, costs of the system by payer (stacked areas)
+  const VL = [['gemeinde', 'Gemeinde', '#1b67b2'], ['pat_pflege', 'Bewohnende: Pflege', '#f2b705'],
+    ['pat_pension', 'Bewohnende: Pension, Betreuung', '#f7dc8c'], ['kv', 'Krankenversicherer', '#2a9d8f'], ['uebrige', 'Übrige', '#9aa7b0']];
+  const full = (my) => {
+    const V = D.voll; if (!V) { ov.innerHTML = ''; return; }
+    const Y = V.years, Y0 = Y[0], Y1 = Y[Y.length - 1], n = Y.length, P = V.parts;
+    const tot = Y.map((_, i) => VL.reduce((a, [k]) => a + P[k][i], 0)), hi = Math.ceil(Math.max(...tot) * 1.08 / 200) * 200;
+    const x0 = 66, x1 = W - 220, y0 = H - 46, y1 = 60, sx = (yy) => x0 + (yy - Y0) / (Y1 - Y0) * (x1 - x0), sy = (v) => y0 - v / hi * (y0 - y1);
+    const ticks = []; for (let t = 0; t <= hi; t += hi > 1600 ? 400 : 200) ticks.push(t);
+    ov.innerHTML = `<defs><clipPath id="krVClip"><rect class="rv" x="${x0 - 2}" y="0" width="0" height="${H}"/></clipPath></defs>
+      <g class="kr-voll"><image href="${wappen(`GDE:${V.gdenr}`)}" x="${x0}" y="12" width="26" height="30"/>
+      <text class="hd big" x="${x0 + 34}" y="32">${V.name}: Pflegekosten des ganzen Systems nach Zahler, ${Y0}–${Y1} (Mio. CHF)</text>
+      <g class="ax">${ticks.map((t) => `<line x1="${x0}" x2="${x1}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${x0 - 6}" y="${sy(t) + 4}" text-anchor="end">${fmtInt(t)}</text>`).join('')}
+        ${[2015, 2025, 2035, 2045].map((t) => `<text x="${sx(t)}" y="${y0 + 16}" text-anchor="middle">${t}</text>`).join('')}
+        <line class="v25" x1="${sx(V.obs_to)}" x2="${sx(V.obs_to)}" y1="${y1}" y2="${y0}"/><text class="note" x="${sx(V.obs_to) - 6}" y="${y1 + 12}" text-anchor="end">geschätzt</text><text class="note" x="${sx(V.obs_to) + 6}" y="${y1 + 12}">Projektion</text></g>
+      <g clip-path="url(#krVClip)">${VL.map(([k], j) => `<path class="ar" data-j="${j}"/>`).join('')}<path class="gl"/></g>
+      <g class="ends">${VL.map(([k, lab, col], j) => `<g class="en" data-j="${j}"><rect width="10" height="10" rx="2" fill="${col}"/><text x="14" y="9"></text></g>`).join('')}
+        <text class="tt" x="${sx(Y1) + 10}"></text></g></g>`;
+    const AR = [...ov.querySelectorAll('.kr-voll .ar')], EN = [...ov.querySelectorAll('.kr-voll .en')];
+    AR.forEach((a, j) => a.setAttribute('fill', VL[j][2]));
+    const draw = (f) => {                                        // f[j] = growth 0..1 of layer j
+      let base = Array(n).fill(0);
+      AR.forEach((a, j) => {
+        const top = base.map((b, i) => b + P[VL[j][0]][i] * f[j]);
+        a.setAttribute('d', `M${Y.map((yy, i) => `${sx(yy).toFixed(1)} ${sy(top[i]).toFixed(1)}`).join('L')}L${[...Y].reverse().map((yy, i) => `${sx(yy).toFixed(1)} ${sy(base[n - 1 - i]).toFixed(1)}`).join('L')}Z`);
+        a.style.opacity = f[j] > 0 ? 1 : 0;
+        base = top;
+      });
+      ov.querySelector('.kr-voll .gl').setAttribute('d', `M${Y.map((yy, i) => `${sx(yy).toFixed(1)} ${sy(P.gemeinde[i]).toFixed(1)}`).join('L')}`);
+      let cum = 0; const last = n - 1, tl = VL.reduce((a2, [k], j) => a2 + P[k][last] * f[j], 0);
+      const pos = VL.map(([k], j) => { const mid = sy(cum + P[k][last] * f[j] / 2); cum += P[k][last] * f[j]; return mid; });
+      for (let i = 1; i < pos.length; i++) if (pos[i - 1] - pos[i] < 15) pos[i] = pos[i - 1] - 15;           // keep labels apart (upwards)
+      EN.forEach((g, j) => { g.style.opacity = f[j] >= 1 ? 1 : 0; g.setAttribute('transform', `translate(${sx(Y1) + 10} ${pos[j] - 5})`);
+        g.querySelector('text').textContent = `${VL[j][1]} ${fmt(P[VL[j][0]][last], { dec: 0 })} (${fmt(P[VL[j][0]][last] / tot[last] * 100, { dec: 0 })} %)`; });
+      const tt = ov.querySelector('.kr-voll .tt'); tt.setAttribute('y', Math.min(sy(tl), pos[pos.length - 1] - 5) - 12); tt.textContent = f[f.length - 1] >= 1 ? `Total ${fmtInt(Math.round(tot[last]))} Mio.` : '';
+    };
+    const i25 = Y.indexOf(2025), g25 = P.gemeinde[i25];
+    set('vt', `${fmt(g25 / tot[i25] * 100, { dec: 0 })} %`);
+    set('vbeat', `der Pflegekosten der Stadt Zürich trägt die Gemeinde (2025: CHF ${fmtInt(Math.round(g25))} von ${fmtInt(Math.round(tot[i25]))} Mio.). Den grössten Teil zahlen die Bewohnerinnen und Bewohner – vor allem Pension und Betreuung im Heim –, danach die Krankenversicherer. ${Y1}: Total CHF ${fmt(tot[n - 1] / 1000, { dec: 1 })} Mrd.`);
+    const rv = ov.querySelector('.rv'); let t = 0;
+    const f = VL.map(() => 0); f[0] = 1; draw(f);
+    loop(my, (dt) => {
+      t += run ? dt : 0;
+      rv.setAttribute('width', Math.max(0, Math.min(1, t / 2.2) * (x1 - x0 + 6)));
+      for (let j = 1; j < VL.length; j++) { const s0 = 2.6 + (j - 1) * 1.3; f[j] = Math.max(0, Math.min(1, (t - s0) / 1.0)); f[j] = f[j] < 0.5 ? 2 * f[j] * f[j] : 1 - Math.pow(-2 * f[j] + 2, 2) / 2; }
+      draw(f);
+      return t < 2.6 + VL.length * 1.3 + 0.5;
+    });
+  };
+
   // ---------------------------------------------------------------- control
   let restartRace = null, cur = 0;
   const go = async (st) => {
     cur = st || 0; const my = ++gen; D = D || await load(); if (!live(my)) return;
     size(); ov.innerHTML = '';
-    if (st === 1) perspective(my); else if (st === 2) example(my); else restartRace = race(my);
+    if (st === 1) perspective(my); else if (st === 2) example(my); else if (st === 3) full(my); else restartRace = race(my);
   };
   (async () => { D = await load(); if (!alive()) return; go(opts.initStep ? opts.initStep() || 0 : 0); })();
   const watch = () => { if (!alive()) { gen++; ov.remove(); box.classList.remove('kr-mode'); box.style.height = ''; return; } requestAnimationFrame(watch); };

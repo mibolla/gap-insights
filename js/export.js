@@ -1,7 +1,7 @@
 // Export of charts and their numbers: PNG, PDF, PowerPoint, Excel, CSV.
-import { lightFigure } from './cards.js?v=20261210025927';
+import { lightFigure } from './cards.js?v=20261210031911';
 // Libraries are loaded only when the user exports (keeps the app fast).
-import { toast, esc } from './ui.js?v=20261210025927';
+import { toast, esc } from './ui.js?v=20261210031911';
 
 const LIBS = {
   xlsx: { url: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', global: 'XLSX' },

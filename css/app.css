@@ -1209,3 +1209,11 @@ button.ch-go { border: 0; background: none; padding: 0; cursor: pointer; font: i
 .kr-race .fly .chh circle { stroke: #d62828; }
 .kr-race .fly text { font-size: 10px; font-weight: 700; fill: var(--ink); }
 .kr-race .fly .chh text { fill: #d62828; }
+/* Pflegekosten-Rennen: die ganze Rechnung (gestapelte Flächen nach Zahler) */
+.kr-voll .hd { font-size: 12px; font-weight: 600; fill: var(--faint); } .kr-voll .hd.big { font-size: 15px; fill: var(--ink); }
+.kr-voll .ax line { stroke: var(--line, #e3e8ee); } .kr-voll .ax text { font-size: 10px; fill: var(--faint); } .kr-voll .note { font-size: 10px; fill: var(--faint); }
+.kr-voll .v25 { stroke: var(--faint); stroke-dasharray: 3 3; }
+.kr-voll .ar { stroke: var(--surface, #fff); stroke-width: .8px; transition: opacity .4s; }
+.kr-voll .gl { fill: none; stroke: #0e3f70; stroke-width: 2.5px; }
+.kr-voll .en { transition: opacity .5s ease; } .kr-voll .en text { font-size: 11px; font-weight: 600; fill: var(--ink); }
+.kr-voll .tt { font-size: 13px; font-weight: 800; fill: var(--ink); }
