@@ -6,15 +6,15 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210023032';
-import { reduced } from './map.js?v=20261210023032';
-import { main } from './ui.js?v=20261210023032';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210024313';
+import { reduced } from './map.js?v=20261210024313';
+import { main } from './ui.js?v=20261210024313';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
 const NS = 'http://www.w3.org/2000/svg';
 const SPEED = 2.2, STOP = 4.2, STOPS = [2025, 2035, 2045];
-const GCOL = ['#f6d9bd', '#efb27c', '#e08a45', '#c2621f'];   // growth in 10 years: < 20 % · 20–40 · 40–60 · ≥ 60 %
+const GCOL = ['#FBEDE0', '#F6C9A0', '#EE9A55', '#D9620F'];   // growth in 10 years: < 20 % · 20–40 · 40–60 · ≥ 60 % (as in the GAP-Planungstool)
 const gcls = (p) => (p < 20 ? 0 : p < 40 ? 1 : p < 60 ? 2 : 3);
 const chf = (v) => `CHF ${fmtInt(Math.round(v))}`;
 const pct = (p) => `${p >= 0 ? '+' : '−'}${fmt(Math.abs(p), { dec: 0 })} %`;
@@ -48,67 +48,77 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
   const name = (k) => region(`KT:${k}`)?.n || k;
   const at = (arr, yy) => { const Y0 = D.years[0], n = arr.length; const k = Math.min(n - 2, Math.max(0, Math.floor(yy - Y0))), f = Math.max(0, Math.min(1, yy - Y0 - k)); return arr[k] + (arr[k + 1] - arr[k]) * f; };
 
-  // ---------------------------------------------------------------- step 0: bar race CHF pro Einwohner/in
+  // ---------------------------------------------------------------- step 0: bubble race CHF pro Einwohner/in (style of the GAP-Planungstool slide)
+  // Schweiz pinned on top, Kantone sorted by the current value. A line runs from 2015 to the current value (runner dot);
+  // at 2015 and every ten years a circle is set: rim = year, fill and area = growth in the last ten years; «+xx %» during the pause.
   const race = (my) => {
-    const Y = D.years, Y0 = Y[0], Y1 = Y[Y.length - 1], ids = Object.keys(D.kt), nk = ids.length;
-    const VMAX = Math.ceil(Math.max(...ids.map((k) => Math.max(...D.kt[k]))) / 100) * 100 + 60;
-    const top = 56, rowH = (H - top - 34) / nk, icon = Math.min(28, rowH * 1.8), x0 = icon + 38, x1 = W - 92, sx = (v) => x0 + Math.max(0, v) / VMAX * (x1 - x0);
-    const fs = Math.max(9.5, Math.min(12.5, rowH * 0.7)), yB = top + nk * rowH;
-    const ticks = []; for (let t = 0; t <= VMAX; t += 200) ticks.push(t);
-    ov.innerHTML = `<g class="kr-fade"><text class="hd" x="${x0}" y="16">CHF pro Einwohner/in und Jahr (Pflegekosten der Gemeinden)</text>
-      <text class="yr num" x="${W - 8}" y="30" text-anchor="end"></text><text class="stop" x="${x0}" y="38"></text>
-      <g class="ax">${ticks.map((t) => `<line x1="${sx(t)}" x2="${sx(t)}" y1="${top - 4}" y2="${yB}"/><text x="${sx(t)}" y="${yB + 14}" text-anchor="middle">${fmtInt(t)}</text>`).join('')}</g>
-      <g class="rows">${ids.map((k, j) => `<g class="row" data-j="${j}"><title></title>
-        <image href="${wappen(`KT:${k}`)}" x="4" y="${rowH * 0.06}" width="${icon}" height="${rowH * 0.88}" preserveAspectRatio="xMidYMid meet"/>
+    const Y = D.years, Y0 = Y[0], Y1 = Y[Y.length - 1], ids = Object.keys(D.kt), rows_ = ['CH', ...ids], nr = rows_.length;
+    const ser = (k) => (k === 'CH' ? D.ch : D.kt[k]);
+    const all = rows_.flatMap((k) => ser(k));
+    const lo = Math.floor(Math.min(...all) * 0.92 / 100) * 100, hi = Math.ceil(Math.max(...all) * 1.04 / 100) * 100;
+    const top = 70, rowH = (H - top - 36) / (nr + 0.6), icon = Math.min(24, rowH * 1.4), x0 = icon + 44, x1 = W - 70;
+    const sx = (v) => x0 + (v - lo) / (hi - lo) * (x1 - x0);
+    const rY = (r) => top + (r === 0 ? 0 : (r + 0.6)) * rowH;                       // gap below the Schweiz row
+    const rmax = Math.min(rowH * 0.62, 15), rad = (p) => (p == null ? 3.2 : Math.max(3.6, Math.min(rmax, rmax * Math.sqrt(Math.max(p, 1) / 70))));
+    const fs = Math.max(9.5, Math.min(12.5, rowH * 0.62)), yB = rY(nr - 1) + rowH;
+    const ticks = []; for (let t = lo; t <= hi; t += (hi - lo) > 800 ? 200 : 100) ticks.push(t);
+    ov.innerHTML = `<g class="kr-bub"><text class="hd" x="${x0}" y="16">CHF pro Einwohner/in und Jahr (Pflegekosten der Gemeinden)</text>
+      <text class="yr num" x="${W - 8}" y="30" text-anchor="end"></text><text class="stop" x="${x0}" y="36"></text>
+      <g class="ax">${ticks.map((t) => `<line x1="${sx(t)}" x2="${sx(t)}" y1="${top - 6}" y2="${yB}"/><text x="${sx(t)}" y="${yB + 14}" text-anchor="middle">${fmtInt(t)}</text>`).join('')}</g>
+      <g class="ylab"></g>
+      <g class="rows">${rows_.map((k, j) => `<g class="row${k === 'CH' ? ' chrow' : ''}" data-j="${j}"><title></title>
+        <image href="${wappen(k === 'CH' ? 'CH' : `KT:${k}`)}" x="4" y="${rowH * 0.08}" width="${icon}" height="${rowH * 0.84}" preserveAspectRatio="xMidYMid meet"/>
         <text class="ab" x="${icon + 8}" y="${rowH / 2}" dy=".35em" style="font-size:${fs}px">${k}</text>
-        <rect class="bar" x="${x0}" y="${rowH * 0.16}" height="${rowH * 0.68}" width="0" rx="2"/><rect class="gh" y="${rowH * 0.16}" height="${rowH * 0.68}" width="0" rx="2"/>
-        <text class="val" y="${rowH / 2}" dy=".35em" style="font-size:${fs}px"></text><text class="gr" y="${rowH / 2}" dy=".35em" style="font-size:${fs}px"></text></g>`).join('')}</g>
-      <g class="ch"><line class="cl" y1="${top - 6}" y2="${yB + 2}"/><g class="pin"><rect y="-9" height="18" rx="9"/><text y="4" text-anchor="middle"></text></g></g></g>`;
-    let rank = [];
-    const rerank = (yy) => { rank = ids.map((_, j) => j).sort((a, b) => at(D.kt[ids[b]], yy) - at(D.kt[ids[a]], yy));
-      rank.forEach((j, r) => { ov.querySelector(`.row[data-j="${j}"]`).style.transform = `translate(0px, ${top + r * rowH}px)`; }); };
-    const draw = (yy, stopY = null) => {
+        <line class="trk" y1="${rowH / 2}" y2="${rowH / 2}"/><g class="cs"></g><circle class="run" cy="${rowH / 2}" r="3"/>
+        <text class="gr" y="${rowH / 2}" dy=".35em" style="font-size:${fs}px"></text></g>`).join('')}</g></g>`;
+    const G = rows_.map((_, j) => ov.querySelector(`.row[data-j="${j}"]`));
+    const rerank = (yy) => { const ord = ids.map((_, i) => i + 1).sort((a, b) => at(ser(rows_[b]), yy) - at(ser(rows_[a]), yy));
+      G[0].style.transform = `translate(0px, ${rY(0)}px)`; ord.forEach((j, r) => { G[j].style.transform = `translate(0px, ${rY(r + 1)}px)`; }); };
+    const setCircle = (yr) => {                                       // circles of year yr in every row, label of the year above Schweiz
+      rows_.forEach((k, j) => {
+        const v = at(ser(k), yr), p = yr > Y0 ? (v / at(ser(k), yr - 10) - 1) * 100 : null;
+        const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', sx(v)); c.setAttribute('cy', rowH / 2); c.setAttribute('r', rad(p));
+        c.setAttribute('class', `bc y${yr}`); if (p != null) c.style.fill = GCOL[gcls(p)];
+        G[j].querySelector('.cs').appendChild(c);
+        const gr = G[j].querySelector('.gr');
+        if (p != null) { gr.setAttribute('x', sx(v) + rad(p) + 5); gr.textContent = pct(p); }
+      });
+      const t = document.createElementNS(NS, 'text'); t.setAttribute('class', `yl y${yr}`); t.setAttribute('x', sx(at(D.ch, yr))); t.setAttribute('y', top - 10);
+      t.setAttribute('text-anchor', 'middle'); t.textContent = `${yr}${yr <= D.obs_to ? '*' : ''}`; ov.querySelector('.ylab').appendChild(t);
+    };
+    const draw = (yy) => {
       const yi = Math.floor(yy + 1e-6);
       ov.querySelector('.yr').innerHTML = `<tspan class="yr-s">${yi <= D.obs_to ? 'geschätzt ' : 'Projektion '}</tspan><tspan>${yi}</tspan>`;
-      ids.forEach((k, j) => {
-        const g = ov.querySelector(`.row[data-j="${j}"]`), v = at(D.kt[k], yy), x = sx(v);
-        g.querySelector('.bar').setAttribute('width', Math.max(0, x - x0));
-        const gh = g.querySelector('.gh'), gr = g.querySelector('.gr');
-        if (stopY) { const v0 = at(D.kt[k], stopY - 10), p = (v / v0 - 1) * 100;
-          gh.setAttribute('x', sx(v0)); gh.setAttribute('width', Math.max(0, x - sx(v0))); gh.style.fill = GCOL[gcls(p)]; gr.setAttribute('x', x + 54); gr.textContent = pct(p);
-        } else { gh.setAttribute('width', 0); gr.textContent = ''; }
-        g.classList.toggle('stopped', !!stopY);
-        const vt = g.querySelector('.val'); vt.setAttribute('x', x + 5); vt.textContent = fmtInt(Math.round(v));
-        g.querySelector('title').textContent = `Kanton ${name(k)}: ${chf(v)} pro Einwohner/in (${yi})`;
+      rows_.forEach((k, j) => {
+        const v = at(ser(k), yy), g = G[j], a = sx(at(ser(k), Y0));
+        const l = g.querySelector('.trk'); l.setAttribute('x1', Math.min(a, sx(v))); l.setAttribute('x2', Math.max(a, sx(v)));
+        g.querySelector('.run').setAttribute('cx', sx(v));
+        g.querySelector('title').textContent = `${k === 'CH' ? 'Schweiz' : `Kanton ${name(k)}`}: ${chf(v)} pro Einwohner/in (${yi})`;
       });
-      const cv = at(D.ch, yy), cx = sx(cv), c = ov.querySelector('.ch');
-      c.querySelector('.cl').setAttribute('x1', cx); c.querySelector('.cl').setAttribute('x2', cx);
-      const t = `Schweiz ${chf(cv)}`, pw = t.length * 6.2 + 16, pin = c.querySelector('.pin'), bx = Math.max(4, Math.min(W - pw - 4, cx - pw / 2));
-      pin.setAttribute('transform', `translate(0 ${top - 14})`); pin.querySelector('rect').setAttribute('x', bx); pin.querySelector('rect').setAttribute('width', pw);
-      pin.querySelector('text').setAttribute('x', bx + pw / 2); pin.querySelector('text').textContent = t;
       set('year', yi);
-      if (stopY) {
-        const pc = ids.map((k) => [k, (at(D.kt[k], stopY) / at(D.kt[k], stopY - 10) - 1) * 100]).sort((a, b) => b[1] - a[1]);
-        const chp = (at(D.ch, stopY) / at(D.ch, stopY - 10) - 1) * 100;
-        ov.querySelector('.stop').textContent = `Halt ${stopY - 10} → ${stopY}: Schweiz ${pct(chp)}`;
-        set('beat', `<b>${stopY - 10} → ${stopY}:</b> Schweiz ${pct(chp)}. Am stärksten wachsen ${pc.slice(0, 3).map(([k, p]) => `${name(k)} (${pct(p)})`).join(', ')}; am wenigsten ${name(pc[pc.length - 1][0])} (${pct(pc[pc.length - 1][1])}).`);
-      } else {
-        ov.querySelector('.stop').textContent = '';
-        const a = rank[0], b = rank[rank.length - 1];
-        if (a != null) set('beat', `${yi}: vorne ${name(ids[a])} (${chf(at(D.kt[ids[a]], yy))}), hinten ${name(ids[b])} (${chf(at(D.kt[ids[b]], yy))}).`);
-      }
     };
-    let y = reduced() ? Y1 : Y0, hold = 0, stopAt = reduced() ? Y1 : null, lastRank = null, shown = null;
-    rerank(y); draw(y, stopAt);
-    const restart = () => { y = Y0; stopAt = null; hold = 0; shown = null; rerank(y); draw(y); };
+    const pauseText = (st) => {
+      const pc = ids.map((k) => [k, (at(D.kt[k], st) / at(D.kt[k], st - 10) - 1) * 100]).sort((a, b) => b[1] - a[1]);
+      const chp = (at(D.ch, st) / at(D.ch, st - 10) - 1) * 100;
+      ov.querySelector('.stop').textContent = `Halt ${st - 10} → ${st}: Schweiz ${pct(chp)}`;
+      set('beat', `<b>${st - 10} → ${st}:</b> Schweiz ${pct(chp)}. Am stärksten wachsen ${pc.slice(0, 3).map(([k, p]) => `${name(k)} (${pct(p)})`).join(', ')}; am wenigsten ${name(pc[pc.length - 1][0])} (${pct(pc[pc.length - 1][1])}).`);
+      ov.querySelector('.kr-bub').classList.add('paused');
+    };
+    const unpause = () => { ov.querySelector('.stop').textContent = ''; ov.querySelector('.kr-bub').classList.remove('paused');
+      const a = ids.map((k) => [k, at(D.kt[k], y)]).sort((p, q2) => q2[1] - p[1]); set('beat', `${Math.floor(y)}: vorne ${name(a[0][0])} (${chf(a[0][1])}), hinten ${name(a[a.length - 1][0])} (${chf(a[a.length - 1][1])}).`); };
+    let y = Y0, hold = 0, stopAt = null, lastRank = null, shown = null;
+    const reset = () => { y = Y0; stopAt = null; hold = 0; shown = null; G.forEach((g) => { g.querySelector('.cs').innerHTML = ''; g.querySelector('.gr').textContent = ''; });
+      ov.querySelector('.ylab').innerHTML = ''; rerank(y); draw(y); setCircle(Y0); unpause(); };
+    reset();
+    if (reduced()) { STOPS.forEach((st) => { y = st; setCircle(st); }); rerank(Y1); draw(Y1); pauseText(Y1); return reset; }
     loop(my, (dt) => {
       if (run) {
-        if (stopAt !== null) { hold += dt; if (hold > STOP + (stopAt === Y1 ? 2 : 0)) { hold = 0; if (stopAt === Y1) { y = Y0; rerank(y); } stopAt = null; shown = null; } }
-        else { const nxt = STOPS.find((s) => s > y + 1e-6); y = Math.min(Y1, y + dt * SPEED); if (nxt !== undefined && y >= nxt) { y = nxt; stopAt = nxt; hold = 0; rerank(y); draw(y, nxt); } }
+        if (stopAt !== null) { hold += dt; if (hold > STOP + (stopAt === Y1 ? 2.5 : 0)) { hold = 0; if (stopAt === Y1) { reset(); return; } stopAt = null; shown = null; unpause(); } }
+        else { const nxt = STOPS.find((st) => st > y + 1e-6); y = Math.min(Y1, y + dt * SPEED); if (nxt !== undefined && y >= nxt) { y = nxt; stopAt = nxt; hold = 0; rerank(y); draw(y); setCircle(nxt); pauseText(nxt); return; } }
       }
-      if (stopAt === null) { const k = Math.round(y * 20); if (k !== shown) { shown = k; const r = Math.floor(y); if (r !== lastRank) { lastRank = r; rerank(y); } draw(y); } }
+      if (stopAt === null) { const k = Math.round(y * 20); if (k !== shown) { shown = k; const r = Math.floor(y * 2); if (r !== lastRank) { lastRank = r; rerank(y); unpause(); } draw(y); } }
     });
-    return restart;
+    return reset;
   };
 
   // ---------------------------------------------------------------- step 1: 100 people → sum → split among 80+ → line race CHF pro Person ab 80
@@ -199,14 +209,14 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     ov.innerHTML = `<defs><clipPath id="krClip"><rect class="rv" x="${x0}" y="0" width="0" height="${H}"/></clipPath></defs>
       <g class="kr-ex"><image href="${wappen('GDE:261')}" x="${x0}" y="12" width="26" height="30"/><text class="hd big" x="${x0 + 34}" y="32">${B.name}: CHF pro Einwohner/in ${Y0}–${Y1}</text>
       <g class="ax">${ticks.map((t) => `<line x1="${x0}" x2="${x1}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${x0 - 6}" y="${sy(t) + 4}" text-anchor="end">${fmtInt(t)}</text>`).join('')}
-        ${[2025, 2030, 2035, 2040, 2045].filter((t) => t <= Y1).map((t) => `<text x="${sx(t)}" y="${y0 + 16}" text-anchor="middle">${t}</text>`).join('')}</g>
+        ${[2015, 2020, 2025, 2030, 2035, 2040, 2045].filter((t) => t >= Y0 && t <= Y1).map((t) => `<text x="${sx(t)}" y="${y0 + 16}" text-anchor="middle">${t}</text>`).join('')}<line class="v25" x1="${sx(B.obs_to || 2025)}" x2="${sx(B.obs_to || 2025)}" y1="${y1}" y2="${y0}"/><text class="note" x="${sx(B.obs_to || 2025) - 6}" y="${y1 + 12}" text-anchor="end">geschätzt</text><text class="note" x="${sx(B.obs_to || 2025) + 6}" y="${y1 + 12}">Projektion</text></g>
       <g clip-path="url(#krClip)"><path class="band" d="${band}"/><path class="chx" d="${ln(chv)}"/><path class="bas" d="${ln(B.basis)}"/></g>
       <g class="ends"><text class="e hi" x="${sx(Y1) + 8}" y="${sy(e(B.hoch)) + 4}">hoch ${fmtInt(Math.round(e(B.hoch)))}</text>
         <text class="e bs" x="${sx(Y1) + 8}" y="${sy(e(B.basis)) + 4}">Basis ${fmtInt(Math.round(e(B.basis)))}</text>
         <text class="e lo" x="${sx(Y1) + 8}" y="${sy(e(B.tief)) + 4}">tief ${fmtInt(Math.round(e(B.tief)))}</text>
         <text class="e ch" x="${sx(Y1) + 8}" y="${sy(e(chv)) + 4}">Schweiz ${fmtInt(Math.round(e(chv)))}</text></g></g>`;
     set('ex', chf(B.basis[Y.indexOf(2035)] ?? e(B.basis)));
-    set('exbeat', `pro Einwohner/in 2035 im Basisfall (heute ${chf(B.basis[0])}); Spanne ${Y1}: ${chf(e(B.tief))} bis ${chf(e(B.hoch))}.`);
+    set('exbeat', `pro Einwohner/in 2035 im Basisfall (2015 geschätzt ${chf(B.basis[0])}, 2025 ${chf(B.basis[Y.indexOf(2025)])}); Spanne ${Y1}: ${chf(e(B.tief))} bis ${chf(e(B.hoch))}.`);
     const rv = ov.querySelector('.rv'), ends = ov.querySelector('.ends'); let t = 0;
     loop(my, (dt) => { t += dt; const f = Math.min(1, t / 3.2); rv.setAttribute('width', Math.max(0, (x1 - x0 + 4) * f)); ends.style.opacity = f >= 1 ? 1 : 0; if (f >= 1 && t > 9) t = 0; });
   };
@@ -227,6 +237,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     if (b) { b.textContent = run ? 'Pause' : 'Abspielen'; b.onclick = () => { run = !run; b.textContent = run ? 'Pause' : 'Abspielen'; }; }
     if (rs) rs.onclick = () => { run = true; if (b) b.textContent = 'Pause'; if (restartRace && gen) go(0); };
   }, 0);
-  const sw = GCOL.map((c, i) => `<span class="kr-sw" style="background:${c}"></span>${['unter 20 %', '20–40 %', '40–60 %', 'ab 60 %'][i]}`).join(' ');
-  return `<div class="legend kr-leg"><span>Halt alle 10 Jahre – Zunahme in 10 Jahren:</span> ${sw} <span class="kr-ch"><i></i> Schweiz</span></div>`;
+  const sw = GCOL.map((c, i) => `<span class="kr-sw" style="background:${c}"></span>${['unter +20 %', '+20 bis +40 %', '+40 bis +60 %', 'über +60 %'][i]}`).join(' ');
+  const rim = [2015, 2025, 2035, 2045].map((yr) => `<span class="kr-rim y${yr}"></span>${yr}${yr <= 2025 ? '*' : ''}`).join(' ');
+  return `<div class="legend kr-leg"><span><b>Rand = Jahr:</b></span> ${rim}<span><b>Füllung und Fläche = Zunahme in 10 Jahren:</b></span> ${sw}<span class="small muted">* geschätzt, danach Projektion (Basisfall)</span></div>`;
 }

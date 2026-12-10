@@ -1166,3 +1166,29 @@ button.ch-go { border: 0; background: none; padding: 0; cursor: pointer; font: i
 @media (prefers-reduced-motion: reduce) { .kr-pp .pp path, .kr-pp .coin, .kr-pp.sel .pp.o80 path { animation: none; opacity: 1; } }
 .kr-pp .l80 rect { fill: #e8701a; } .kr-pp .l80 text { fill: #fff; font-size: 11px; font-weight: 700; }
 .kr-pp .l80 { animation: krPop .5s cubic-bezier(.3,1.6,.5,1) both; }
+/* Pflegekosten-Rennen: Blasen im Stil des GAP-Planungstools */
+.kr-bub .row { transition: transform .45s ease; }
+.kr-bub .row .ab { font-weight: 600; fill: var(--ink, #1f2a33); }
+.kr-bub .row.chrow .ab { font-weight: 800; }
+.kr-bub .trk { stroke: #c9d3dc; stroke-width: 2.5px; stroke-linecap: round; }
+.kr-bub .chrow .trk { stroke: #e8a0a0; stroke-width: 4px; }
+.kr-bub .run { fill: var(--ink, #1f2a33); }
+.kr-bub .chrow .run { fill: #d62828; }
+.kr-bub .bc { fill: var(--surface, #fff); stroke-width: 3px; transform-box: fill-box; transform-origin: center; animation: krPop .6s cubic-bezier(.3,1.6,.5,1) both; }
+.kr-bub .bc.y2015, .kr-leg .kr-rim.y2015 { stroke: #b4bdc4; border-color: #b4bdc4; }
+.kr-bub .bc.y2025, .kr-leg .kr-rim.y2025 { stroke: var(--ink, #17232c); border-color: var(--ink, #17232c); }
+.kr-bub .bc.y2035, .kr-leg .kr-rim.y2035 { stroke: #1b67b2; border-color: #1b67b2; }
+.kr-bub .bc.y2045, .kr-leg .kr-rim.y2045 { stroke: #c2185b; border-color: #c2185b; }
+.kr-bub .yl { font-size: 13px; font-weight: 700; animation: krPop .6s ease both; }
+.kr-bub .yl.y2015 { fill: #b4bdc4; } .kr-bub .yl.y2025 { fill: var(--ink); } .kr-bub .yl.y2035 { fill: #1b67b2; } .kr-bub .yl.y2045 { fill: #c2185b; }
+.kr-bub .gr { fill: #b4560f; font-weight: 700; opacity: 0; transition: opacity .4s ease; font-variant-numeric: tabular-nums; }
+.kr-bub.paused .gr { opacity: 1; }
+.kr-bub .hd { font-size: 12px; font-weight: 600; fill: var(--faint); }
+.kr-bub .stop { font-size: 13px; font-weight: 700; fill: #b4560f; }
+.kr-bub .yr { font-size: 26px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.kr-bub .yr .yr-s { font-size: 11px; font-weight: 600; fill: var(--faint); }
+.kr-bub .ax line { stroke: var(--line, #e3e8ee); } .kr-bub .ax text { font-size: 10px; fill: var(--faint); }
+.kr-leg .kr-rim { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 3px solid; margin-right: 3px; vertical-align: -3px; }
+.kr-leg .kr-sw { border-radius: 50%; border: 1px solid #5b6872; }
+.kr-ex .note { font-size: 10px; fill: var(--faint); }
+.kr-bub .run { transition: opacity .3s; } .kr-bub.paused .run { opacity: 0; }
