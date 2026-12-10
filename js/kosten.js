@@ -6,9 +6,9 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210093326';
-import { reduced } from './map.js?v=20261210093326';
-import { main } from './ui.js?v=20261210093326';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261210093450';
+import { reduced } from './map.js?v=20261210093450';
+import { main } from './ui.js?v=20261210093450';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
@@ -427,6 +427,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
   const go = async (st) => {
     cur = st || 0; const my = ++gen; D = D || await load(); if (!live(my)) return;
     size(); ov.innerHTML = ''; box.querySelector('.kr-kvbar')?.remove();
+    const leg = document.querySelector('.kr-leg'); if (leg) leg.hidden = (st || 0) !== 0;   // the bubble legend belongs to the race only
     if (st === 1) perspective(my); else if (st === 2) example(my); else if (st === 3) full(my); else if (st === 4) cantons(my); else restartRace = race(my);
   };
   (async () => { D = await load(); if (!alive()) return; go(opts.initStep ? opts.initStep() || 0 : 0); })();
