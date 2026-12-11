@@ -6,16 +6,16 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261211215558';
-import { reduced } from './map.js?v=20261211215558';
-import { main } from './ui.js?v=20261211215558';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261211215914';
+import { reduced } from './map.js?v=20261211215914';
+import { main } from './ui.js?v=20261211215914';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
 const NS = 'http://www.w3.org/2000/svg';
 const FLY = 1.7;                                          // flight of the 2015 circles into the line chart (s)
 const STOP_L = 2.2;                                        // pause of the CHF-per-80+ line race at 2025 and 2035 (s)
-const SPEED = 3.2, STOP = 4.2, STOPS = [2025, 2035, 2045];
+const SPEED = 3.2, STOP = 2.5, STOPS = [2025, 2035, 2045];
 const GCOL = ['#FBEDE0', '#F6C9A0', '#EE9A55', '#D9620F'];   // growth in 10 years: < 20 % · 20–40 · 40–60 · ≥ 60 % (as in the GAP-Planungstool)
 const gcls = (p) => (p < 20 ? 0 : p < 40 ? 1 : p < 60 ? 2 : 3);
 const chf = (v) => `CHF ${fmtInt(Math.round(v))}`;

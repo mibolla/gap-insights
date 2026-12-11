@@ -1,10 +1,10 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { pageview, track } from './track.js?v=20261211215558';
+import { pageview, track } from './track.js?v=20261211215914';
 // statistics: stable story IDs (independent of the order) and where a story was opened from
 const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ä/g, 'ae').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const storyId = (c) => c.tid || c.id || slug(c.title);
 let openVia = null;
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261211215558';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261211215914';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -12,17 +12,17 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261211215558';
-import { omnibox } from './search.js?v=20261211215558';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261211215558';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261211215558';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261211215558';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261211215558';
-import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261211215558';
-import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261211215558';
-import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261211215558';
-import { esc, main } from './ui.js?v=20261211215558';
-import { loadProg, pval, roundProg } from './prog.js?v=20261211215558';
+import { createMap, legendHTML, reduced } from './map.js?v=20261211215914';
+import { omnibox } from './search.js?v=20261211215914';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261211215914';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261211215914';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261211215914';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261211215914';
+import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261211215914';
+import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261211215914';
+import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261211215914';
+import { esc, main } from './ui.js?v=20261211215914';
+import { loadProg, pval, roundProg } from './prog.js?v=20261211215914';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }

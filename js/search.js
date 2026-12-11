@@ -1,6 +1,6 @@
 // Omnibox: one field for Gemeinde, Bezirk, Kanton, Thema and Frage.
-import { setVia, track } from './track.js?v=20261211215558';
-import { S, fmtInt, wappenImg, prefs } from './store.js?v=20261211215558';
+import { setVia, track } from './track.js?v=20261211215914';
+import { S, fmtInt, wappenImg, prefs } from './store.js?v=20261211215914';
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ');
 
