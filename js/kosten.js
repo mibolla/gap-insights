@@ -6,14 +6,15 @@
 //           light up – the sum is split among them. A ripple opens the new view: CHF pro Person ab 80 as a time series
 //           (all Kantone thin, Schweiz red), drawn as a race 2015 → 2045 with stops every ten years.
 //   step 2  Example: Stadt Zürich – CHF pro Einwohner/in, base case with the band low–high, drawn from left to right.
-import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261211214154';
-import { reduced } from './map.js?v=20261211214154';
-import { main } from './ui.js?v=20261211214154';
+import { region, fmt, fmtInt, dataUrl, wappen } from './store.js?v=20261211215558';
+import { reduced } from './map.js?v=20261211215558';
+import { main } from './ui.js?v=20261211215558';
 
 let KD = null;
 const load = () => (KD = KD || fetch(dataUrl('kosten_kt.json')).then((r) => r.json()));
 const NS = 'http://www.w3.org/2000/svg';
 const FLY = 1.7;                                          // flight of the 2015 circles into the line chart (s)
+const STOP_L = 2.2;                                        // pause of the CHF-per-80+ line race at 2025 and 2035 (s)
 const SPEED = 3.2, STOP = 4.2, STOPS = [2025, 2035, 2045];
 const GCOL = ['#FBEDE0', '#F6C9A0', '#EE9A55', '#D9620F'];   // growth in 10 years: < 20 % · 20–40 · 40–60 · ≥ 60 % (as in the GAP-Planungstool)
 const gcls = (p) => (p < 20 ? 0 : p < 40 ? 1 : p < 60 ? 2 : 3);
@@ -228,7 +229,7 @@ export function kostenChapter(map, setTip, alive, opts = {}) {
     draw(y);
     const startRace = () => loop(my, (dt) => {
       if (run) {
-        if (stopAt !== null) { if (stopAt === Y1) return false; hold += dt; if (hold > STOP) { hold = 0; stopAt = null; } }
+        if (stopAt !== null) { if (stopAt === Y1) return false; hold += dt; if (hold > STOP_L) { hold = 0; stopAt = null; } }
         else { const nxt = STOPS.find((s) => s > y + 1e-6); y = Math.min(Y1, y + dt * SPEED); if (nxt !== undefined && y >= nxt) { y = nxt; stopAt = nxt; hold = 0; draw(y, nxt); return; } }
       }
       if (stopAt === null) draw(y);

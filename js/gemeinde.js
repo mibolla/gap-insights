@@ -1,14 +1,14 @@
 // Workflow A "Gemeinde zuerst": region header, portrait tiles, topic pages with comparison switch.
 import { S, val, region, parents, detail, fmt, fmtUnit, fmtInt, plusMinus, shortName, regionLabel, compareWord,
-  prefs, setPrefs, groupMembers, groupLabel, groupLabelFor, ownKey, ownList, ebeneLabel, srcLink, wappenImg, isPro, setMode } from './store.js?v=20261211214154';
-import { PRO_SUBS, INTRO, lean, IND_GROUPS, CARD_LOGIC_SUBS, cardLogic } from './context.js?v=20261211214154';
-import { createMap } from './map.js?v=20261211214154';
-import { inkWord, indicatorCard, indicatorGroupCard, groupOf, chartCard, pyramid, indexLines, shareBars, stackedMix, bewChart, peerScatter, aphLines, aphRate, APH_TS_OPTS, histLines } from './cards.js?v=20261211214154';
-import { omnibox } from './search.js?v=20261211214154';
-import { esc, main } from './ui.js?v=20261211214154';
-import { ausblickSection, ausblickPage, ausblickTiles } from './prog.js?v=20261211214154';
-import { openReportDialog } from './report.js?v=20261211214154';
-import { openKennzahlenDialog } from './kennzahlen.js?v=20261211214154';
+  prefs, setPrefs, groupMembers, groupLabel, groupLabelFor, ownKey, ownList, ebeneLabel, srcLink, wappenImg, isPro, setMode } from './store.js?v=20261211215558';
+import { PRO_SUBS, INTRO, lean, IND_GROUPS, CARD_LOGIC_SUBS, cardLogic } from './context.js?v=20261211215558';
+import { createMap } from './map.js?v=20261211215558';
+import { inkWord, indicatorCard, indicatorGroupCard, groupOf, chartCard, pyramid, indexLines, shareBars, stackedMix, bewChart, peerScatter, aphLines, aphRate, APH_TS_OPTS, histLines } from './cards.js?v=20261211215558';
+import { omnibox } from './search.js?v=20261211215558';
+import { esc, main } from './ui.js?v=20261211215558';
+import { ausblickSection, ausblickPage, ausblickTiles } from './prog.js?v=20261211215558';
+import { openReportDialog } from './report.js?v=20261211215558';
+import { openKennzahlenDialog } from './kennzahlen.js?v=20261211215558';
 
 const ZEITEN = ['rueckblick', 'heute', 'ausblick'];
 

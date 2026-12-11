@@ -1,10 +1,10 @@
 // Answer cards (key sentence → chart → explanation → source) and the chart types.
 import { S, val, region, parents, shortName, regionLabel, sentence, fmt, fmtUnit, fmtInt, sourceLine, sourceHTML,
-  groupMembers, groupLabel, groupLabelFor, inMappe, toggleMappe, detail, isPro } from './store.js?v=20261211214154';
-import { whyHTML, groupOf } from './context.js?v=20261211214154';
-import { attachMap } from './kpimap.js?v=20261211214154';
-import { toast, esc } from './ui.js?v=20261211214154';
-import { exportItems, exportMenu, FORMATS } from './export.js?v=20261211214154';
+  groupMembers, groupLabel, groupLabelFor, inMappe, toggleMappe, detail, isPro } from './store.js?v=20261211215558';
+import { whyHTML, groupOf } from './context.js?v=20261211215558';
+import { attachMap } from './kpimap.js?v=20261211215558';
+import { toast, esc } from './ui.js?v=20261211215558';
+import { exportItems, exportMenu, FORMATS } from './export.js?v=20261211215558';
 
 const rnd = (v, d) => (v == null || Number.isNaN(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
 const plain = (h) => String(h || '').replace(/<[^>]+>/g, '');
