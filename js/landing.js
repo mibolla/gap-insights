@@ -1,5 +1,10 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261210101557';
+import { pageview, track } from './track.js?v=20261211214154';
+// statistics: stable story IDs (independent of the order) and where a story was opened from
+const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ä/g, 'ae').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const storyId = (c) => c.tid || c.id || slug(c.title);
+let openVia = null;
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261211214154';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -7,17 +12,17 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261210101557';
-import { omnibox } from './search.js?v=20261210101557';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261210101557';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261210101557';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261210101557';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261210101557';
-import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261210101557';
-import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261210101557';
-import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261210101557';
-import { esc, main } from './ui.js?v=20261210101557';
-import { loadProg, pval, roundProg } from './prog.js?v=20261210101557';
+import { createMap, legendHTML, reduced } from './map.js?v=20261211214154';
+import { omnibox } from './search.js?v=20261211214154';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261211214154';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261211214154';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261211214154';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261211214154';
+import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261211214154';
+import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261211214154';
+import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261211214154';
+import { esc, main } from './ui.js?v=20261211214154';
+import { loadProg, pval, roundProg } from './prog.js?v=20261211214154';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
@@ -271,7 +276,7 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
       });
       grid.querySelector('.ch-map')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
     });
-    const stopMini = storyHub(document.getElementById('hubMini'), chapters, (k) => { location.hash = `#/stories/${k + 1}`; }, { compact: true });
+    const stopMini = storyHub(document.getElementById('hubMini'), chapters, (k) => { openVia = 'start'; location.hash = `#/stories/${k + 1}`; }, { compact: true });
     cleanup.push(stopMini);
   // ---- search with optional pending question ("Und bei uns?")
   let pendingQ = null;
@@ -419,7 +424,26 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
     cards.forEach((c) => c.classList.toggle('active', c === el));
     if (k !== shown) activate(k);
     const c = chapters[k]; c.s = st; c.ctl?.go?.(st);
+    stepSeen(k, st);
   };
+  // a step counts as read after 1.5 s in the middle of the screen (fast scrolling past does not count);
+  // when it is left, the time spent on it is reported (reading vs. skimming)
+  let cur = { key: '' }, dwellT = 0;
+  const endDwell = () => {
+    if (cur.counted) track('story_dwell', { story: cur.id, schritt: cur.st + 1, sekunden: Math.round((performance.now() - cur.t0) / 1000) });
+    cur.counted = false;
+  };
+  const stepSeen = (k, st) => {
+    const key = `${k}:${st}`; if (key === cur.key) return;
+    endDwell(); clearTimeout(dwellT);
+    const c = chapters[k], n = (c.steps?.length || 0) + 1;
+    cur = { key, k, st, id: storyId(c), t0: performance.now(), counted: false };
+    dwellT = setTimeout(() => { if (cur.key !== key) return; cur.counted = true; cur.t0 = performance.now() - 1500;
+      pageview(`/stories/${storyId(c)}/${st + 1}`, `Story ${k + 1} · ${c.title} · Schritt ${st + 1}/${n}`); }, 1500);
+  };
+  const onHide = () => { if (document.visibilityState === 'hidden') endDwell(); };
+  document.addEventListener('visibilitychange', onHide);
+  cleanup.push(() => { clearTimeout(dwellT); endDwell(); document.removeEventListener('visibilitychange', onHide); });
   const io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) onCard(e.target); }), { rootMargin: '-45% 0px -45% 0px' });
   cards.forEach((c) => io.observe(c)); cleanup.push(() => io.disconnect());
   main().querySelectorAll('[data-us]').forEach((b) => b.addEventListener('click', () => { location.hash = `#/frage/${b.dataset.us}`; }));
@@ -443,11 +467,13 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
     stopHub(); hubMode = m; setPrefs({ hubMode: m });
     stage.className = `hub-stage mode-${m}`;
     main().querySelectorAll('.hub-mode').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hm === m)));
-    stopHub = storyHub(stage, chapters, (k) => toStory(k), { mode: m });
+    stopHub = storyHub(stage, chapters, (k) => { track('story_open', { story: storyId(chapters[k]), nr: k + 1, via: 'hub', ansicht: hubMode }); toStory(k); }, { mode: m });
   };
   main().querySelectorAll('.hub-mode').forEach((b) => b.addEventListener('click', () => { if (b.dataset.hm !== hubMode) showHub(b.dataset.hm); }));
   showHub(hubMode);
   cleanup.push(() => stopHub());
+  if (k0 >= 0 && chapters[k0]) track('story_open', { story: storyId(chapters[k0]), nr: k0 + 1, via: openVia || 'link' });
+  openVia = null;
   if (k0 >= 0) setTimeout(() => toStory(k0, false), 300);   // #/stories/N: after the router's own scroll
   else window.scrollTo(0, 0);
 }

@@ -1,9 +1,9 @@
 // Themen overview, one Thema (list of questions + Swiss values), Favoriten, Daten & Methodik.
-import { S, val, mappe, setPrefs, prefs, shortName, fmtInt } from './store.js?v=20261210101557';
-import { indicatorCard, indicatorItem, indicatorGroupCard, groupOf } from './cards.js?v=20261210101557';
-import { exportItems } from './export.js?v=20261210101557';
-import { omnibox } from './search.js?v=20261210101557';
-import { esc, main, toast } from './ui.js?v=20261210101557';
+import { S, val, mappe, setPrefs, prefs, shortName, fmtInt } from './store.js?v=20261211214154';
+import { indicatorCard, indicatorItem, indicatorGroupCard, groupOf } from './cards.js?v=20261211214154';
+import { exportItems } from './export.js?v=20261211214154';
+import { omnibox } from './search.js?v=20261211214154';
+import { esc, main, toast } from './ui.js?v=20261211214154';
 
 export function themen() {
   main().innerHTML = `<div class="wrap page"><div class="page-head"><div><span class="eyebrow">Frage zuerst</span><h2>Themen und Fragen</h2></div></div>
@@ -92,6 +92,7 @@ export function daten(anchor) {
       <p><b>Spitex.</b> Organisationen sind über ihre Adresse einer Gemeinde zugeordnet. Organisationen ohne brauchbare Adresse oder mit Sitz ausserhalb des Bewilligungskantons werden nach Bevölkerung auf die Gemeinden ihres Kantons verteilt. Werte für einzelne Gemeinden sind deshalb Näherungen; Kantonswerte sind genau.</p>
       <p><b>Haushalte.</b> Privathaushalte nach Grösse und Personen in Privathaushalten (nach Alter und Haushaltsgrösse) stammen aus den BFS-Tabellen DF_STATPOP_PHH und DF_STATPOP_PERSPHH (STATPOP, Zeitreihe ${(M.pop_jahre || M.alter_jahre)[0]}–${(M.pop_jahre || M.alter_jahre)[1]}, rückwirkend auf dem Gemeindestand 2025). Bezirke, Kantone und die Schweiz übernehmen die vom BFS publizierten Werte. In kleinen Gemeinden unterdrückt das BFS sehr kleine Zahlen aus Datenschutzgründen; diese Werte fehlen. Die App zeigt ${M.pop_jahr || M.jahr}.</p>
 
+      <p id="statistik"><b>Nutzungsstatistik.</b> Die öffentliche App zählt anonym und ohne Cookies, wie sie genutzt wird (Umami Cloud, Server in der EU): aufgerufene Seiten, Gemeinden, Themen und Story-Schritte, Herkunft des Aufrufs (verweisende Website), Gerätetyp, Browser, Sprache und ungefähre Region (Land, Kanton). IP-Adressen werden nicht gespeichert, Personen nicht identifiziert, Eingaben in der Suche nicht übermittelt; Browser mit «Do Not Track» werden nicht gezählt. Die Zahlen dienen nur dazu, die App zu verbessern.</p>
       <p><b>Stories auf der Startseite.</b> Einige Stories nutzen zusätzliche Daten. <i>Ein Tag Pflege</i> (Kantone) und <i>Wie viel Pflege brauchen Heimbewohnende?</i> rechnen auf Kantonsebene mit der BFS-Statistik der sozialmedizinischen Institutionen und der Spitex-Statistik bis ${M.besa_y1 || M.pop_jahr || M.jahr}; das BFS publiziert diese Kantonswerte rund ein Jahr vor den BAG-Kennzahlen, zählt aber alle Institutionen und Leistungserbringer und weicht deshalb leicht von den BAG-Werten ab. Die mittlere Pflegestufe (1–12, je 20 Minuten Pflege pro Tag) der Bezirke stammt aus den BAG-Kennzahlen ${M.jahr}; für die Kantone ${(M.alter_jahre || [2012])[0]}–2016 aus dem BAG-Index der Pflegeintensität, ab 2017 aus den Pflegetagen nach Stufe (BFS). <i>Ins Heim in einen anderen Kanton</i> nutzt die BFS-Klientenwanderung ${(M.mob || {}).y0 || 2006}–${(M.mob || {}).y1 || M.pop_jahr || M.jahr} (Wohnkanton × Kanton des Heims); Pfeile ab 30 Personen. <i>Allein leben</i> vergleicht Altersgruppen und Gemeindegrössen (Einwohner ${M.pop_jahr || M.jahr}); beim Alleinleben nach Gemeindegrösse zählen nur Gemeinden mit Werten in allen Jahren.</p>
       <p><b>Vergleiche.</b> Die Sätze vergleichen mit dem Kanton und der Schweiz: «etwa gleich» bei weniger als 3 % Unterschied (bei Anteilen 0.3 Prozentpunkte), «deutlich» ab 15 % (bei Anteilen 3 Prozentpunkte). Sie bewerten nicht, ob ein Wert gut oder schlecht ist.</p>
       <p><b>Jahre.</b> Bevölkerung, Altersstruktur und Haushalte: ${M.pop_jahr || M.jahr} (Entwicklung ab ${(M.pop_jahre || M.alter_jahre)[0]}). Spitex und Pflegeheime: ${M.jahr} – die BAG-Kennzahlen ${M.pop_jahr || M.jahr} sind noch nicht veröffentlicht; Werte pro Einwohner beziehen sich deshalb auf die Bevölkerung ${M.jahr}. Prognosen: Basisjahr ${M.jahr}. Bevölkerungsbewegungen: Durchschnitt ${M.periode[0]}–${M.periode[1]}. Datenstand der App: ${M.built}.</p>

@@ -1,5 +1,6 @@
 // Omnibox: one field for Gemeinde, Bezirk, Kanton, Thema and Frage.
-import { S, fmtInt, wappenImg, prefs } from './store.js?v=20261210101557';
+import { setVia, track } from './track.js?v=20261211214154';
+import { S, fmtInt, wappenImg, prefs } from './store.js?v=20261211214154';
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ');
 
@@ -47,7 +48,7 @@ export function omnibox(slot, { placeholder = 'Gemeinde, Thema oder Frage eingeb
   const box = slot.firstElementChild; const input = box.querySelector('input'); const list = box.querySelector('.omni-list');
   let flat = []; let active = -1;
   const close = () => { list.hidden = true; box.setAttribute('aria-expanded', 'false'); active = -1; };
-  const pick = (it) => { close(); input.value = ''; input.blur(); (onPick || ((x) => { location.hash = x.go; }))(it); };
+  const pick = (it) => { close(); input.value = ''; input.blur(); setVia('suche'); track('search_pick', { ziel: it.go }); (onPick || ((x) => { location.hash = x.go; }))(it); };
   const render = () => {
     let groups = search(input.value);
     if (filter) groups = groups.map(([k, v]) => [k, v.filter(filter)]).filter(([, v]) => v.length);
