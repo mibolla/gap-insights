@@ -1,10 +1,10 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { pageview, track } from './track.js?v=20261211215914';
+import { pageview, track } from './track.js?v=20261211220239';
 // statistics: stable story IDs (independent of the order) and where a story was opened from
 const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ä/g, 'ae').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const storyId = (c) => c.tid || c.id || slug(c.title);
+const storyId = (c) => c.tid || slug(c.title);   // fixed name per story (tid), independent of the order
 let openVia = null;
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261211215914';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261211220239';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -12,17 +12,17 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261211215914';
-import { omnibox } from './search.js?v=20261211215914';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261211215914';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261211215914';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261211215914';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261211215914';
-import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261211215914';
-import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261211215914';
-import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261211215914';
-import { esc, main } from './ui.js?v=20261211215914';
-import { loadProg, pval, roundProg } from './prog.js?v=20261211215914';
+import { createMap, legendHTML, reduced } from './map.js?v=20261211220239';
+import { omnibox } from './search.js?v=20261211220239';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261211220239';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261211220239';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261211220239';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261211220239';
+import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261211220239';
+import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261211220239';
+import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261211220239';
+import { esc, main } from './ui.js?v=20261211220239';
+import { loadProg, pval, roundProg } from './prog.js?v=20261211220239';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
@@ -63,7 +63,7 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
       <a href="${s.url}" target="_blank" rel="noopener" aria-label="${esc(s.name)} (öffnet neues Fenster)">↗</a></div>`).join('');
 
   // scroll-driven chapters: each step is its own card; scrolling to it calls ctl.go(step)
-  const ageCh = { n: '', title: 'Die Schweiz wird älter', big: '<span class="age-year" data-age="year">2012</span>',
+  const ageCh = { n: '', tid: 'schweiz-wird-aelter', title: 'Die Schweiz wird älter', big: '<span class="age-year" data-age="year">2012</span>',
       text: `Drei Jahre pro Sekunde: Jede Gemeinde färbt sich nach dem Anteil der Menschen ab 80 – bis ${y1} beobachtet, danach das mittlere BFS-Szenario. Je dunkler, desto älter. Weiter scrollen: die Kantone im Rennen.`,
       extra: `<p class="age-beat" data-age="beat"></p>
         <div data-age="ktblock" hidden><div class="age-counters"><div><b class="num" data-age="chv">–</b><span>Anteil ab 80 in der Schweiz</span></div><div><b class="num" data-age="grow">–</b><span>Zunahme seit 2012, in Prozentpunkten</span></div></div></div>
@@ -72,7 +72,7 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
       src: `BFS STATPOP ${y0}–${y1} · BFS-Szenarien 2025–2055, mittel, regionalisiert (HSLU)`, steps: [{ title: 'Die Kantone im Rennen', text: `Die Kantone fliegen aus der Karte in ein Balkenrennen 2012 → 2055 – sortiert nach dem Anteil der Menschen ab 80, mit Spuren alle fünf Jahre. Die violette Linie ist die Schweiz: Start 2012, Marke ${y1}, Ziel 2055.` }], ctl: {},
       thema: 'alter', q: 'zukunft80', cap: 'Anteil der Menschen ab 80 je Gemeinde, 2012–2055' };
   ageCh.map = (m, t, alive) => ageChapter(m, t, alive, { scope: document.getElementById('story'), stepMode: true, ctl: ageCh.ctl, initStep: () => ageCh.s || 0 });
-  const tagCh = { id: 'tag', title: 'Ein Tag Pflege', big: '<span data-tp="visits">0</span>',
+  const tagCh = { id: 'tag', tid: 'ein-tag-pflege', title: 'Ein Tag Pflege', big: '<span data-tp="visits">0</span>',
     text: `Spitex-Besuche bisher heute. Ein Durchschnittstag im Zeitraffer: Die Pflegeheime leuchten nach ihrem Dienstplan, die Spitex fährt von ihren Standorten zu den Menschen in ihrem Bezirk – und in Nachbarbezirke ohne eigene Spitex – jeder Funke ist ein Besuch. Die Kurven zeigen, wie viele Menschen gerade im Dienst sind.`,
     extra: `<div class="tp-clock" data-tp="clock"></div><div class="tp-duty"><span class="small muted">Im Dienst über 24 Stunden (Personen)</span><div data-tp="duty"></div></div>
       <div class="tp-ctrl"><button class="btn small" type="button" data-tp="play">Pause</button><select data-tp="speed" aria-label="Geschwindigkeit"><option value="48">½ Stunde pro Sekunde</option><option value="24">1 Stunde pro Sekunde</option><option value="12" selected>2 Stunden pro Sekunde</option><option value="6">4 Stunden pro Sekunde</option></select></div>
@@ -80,62 +80,62 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
     src: `BAG Kennzahlen Pflegeheime und Spitex ${M.jahr} · BFS Spitex-Statistik 2012–${M.jahr} · BFS STATPOP · Tagesverlauf, Dienstpläne und Wege modelliert`,
     thema: 'inanspruchnahme', q: 'spitex', steps: tagpflegeSteps(), ctl: {}, cap: 'Ein Tag Pflege' };
   tagCh.map = (m, t, alive) => tagpflegeChapter(m, t, alive, { scope: main().querySelector('.story-card[data-ch="tag"]'), setCap: (x) => { const c = document.getElementById('storyCap'); if (c) c.textContent = x; }, ctl: tagCh.ctl, initStep: () => tagCh.s || 0 });
-  const alCh = { id: 'allein', title: 'Allein leben', big: `${fmt(ch('al65'), 'al65')} %`, text: `der Menschen ab 65, die in einem Privathaushalt leben, leben allein. Bei den über 85-Jährigen sind es ${fmt(ch('al85'), 'al85')} %. Das ist wichtig für die Planung von Unterstützung im Alltag. Weiter scrollen: was hinter diesem Anteil steckt – und wo die Zahl wächst.`,
+  const alCh = { id: 'allein', tid: 'allein-leben', title: 'Allein leben', big: `${fmt(ch('al65'), 'al65')} %`, text: `der Menschen ab 65, die in einem Privathaushalt leben, leben allein. Bei den über 85-Jährigen sind es ${fmt(ch('al85'), 'al85')} %. Das ist wichtig für die Planung von Unterstützung im Alltag. Weiter scrollen: was hinter diesem Anteil steckt – und wo die Zahl wächst.`,
     src: `BFS STATPOP ${M.pop_jahr || M.jahr}, Haushalte (Zeitreihe ${y0}–${y1})`, thema: 'haushalte', q: 'allein', cap: `Anteil der Menschen ab 65, die allein leben, ${M.pop_jahr || M.jahr}`,
     steps: alleinSteps(y0, y1), ctl: {} };
   alCh.map = (m, t, alive) => alleinChapter(m, t, alive, { ctl: alCh.ctl, initStep: () => alCh.s || 0, staticView: () => colourBy(m, 'al65', 'gde', t),
     scope: document.getElementById('story'), legendEl: () => document.getElementById('storyLegend') });
-  const besaCh = { id: 'besa', title: 'Wie viel Pflege brauchen Heimbewohnende?', big: `Stufe ${fmt(M.besa_ch || 6.4, { dec: 1 })}`,
+  const besaCh = { id: 'besa', tid: 'pflegebedarf-heim', title: 'Wie viel Pflege brauchen Heimbewohnende?', big: `Stufe ${fmt(M.besa_ch || 6.4, { dec: 1 })}`,
     text: `ist die mittlere Pflegestufe in den Schweizer Pflegeheimen (${M.jahr}). Jede Bewohnerin und jeder Bewohner erhält eine von 12 KVG-Pflegestufen – je 20 Minuten Pflege pro Tag eine Stufe. Die Karte zeigt die Bezirke: von gut 4 in Graubünden und der Ostschweiz bis über 9 im Jura und am Genfersee.`,
     extra: besaExtra, src: `BAG Kennzahlen der Schweizer Pflegeheime ${M.jahr} · BFS Statistik der sozialmedizinischen Institutionen ${y0}–${y1}`,
     thema: 'leistungen', q: 'plaetze', cap: `Mittlere Pflegestufe in Pflegeheimen nach Bezirk, ${M.jahr}`, steps: besaSteps(y0, M.besa_y1 || y1), ctl: {} };
   besaCh.map = (m, t, alive) => besaChapter(m, t, alive, { ctl: besaCh.ctl, initStep: () => besaCh.s || 0,
     scope: document.getElementById('story'), legendEl: () => document.getElementById('storyLegend') });
   const MB = M.mob || { inter: 6544, share: 3.8, y0: 2006, y1: y1 };
-  const mobCh = { id: 'mob', title: 'Ins Heim in einen anderen Kanton', big: fmtInt(MB.inter),
+  const mobCh = { id: 'mob', tid: 'heim-anderer-kanton', title: 'Ins Heim in einen anderen Kanton', big: fmtInt(MB.inter),
     text: `Menschen lebten ${MB.y1} in einem Alters- und Pflegeheim ausserhalb ihres Wohnkantons – ${fmt(MB.share, { dec: 1 })} % aller Heimbewohnenden. Jeder Pfeil führt vom Wohnkanton zum Kanton des Heims, seine Breite ist die Zahl der Menschen. Der Kreis zeigt den Saldo des Kantons: rot, wenn er mehr Menschen aufnimmt als abgibt, blau im umgekehrten Fall.`,
     extra: flowsExtra, src: `BFS, Statistik der sozialmedizinischen Institutionen: Klientenwanderung ${MB.y0}–${MB.y1}`,
     thema: 'inanspruchnahme', q: 'plaetze', cap: `Heimbewohnende nach Wohnkanton und Kanton des Heims, ${MB.y1}`, steps: flowsSteps(MB.y0, MB.y1), ctl: {} };
   mobCh.map = (m, t, alive) => flowsChapter(m, t, alive, { ctl: mobCh.ctl, initStep: () => mobCh.s || 0,
     scope: document.getElementById('story'), legendEl: () => document.getElementById('storyLegend') });
   const KK = M.kosten || null;
-  const kostCh = KK ? { id: 'kosten', title: 'Das Pflegekosten-Rennen der Kantone', big: `CHF ${fmtInt(Math.round(KK.ch1))}`,
+  const kostCh = KK ? { id: 'kosten', tid: 'pflegekosten-rennen', title: 'Das Pflegekosten-Rennen der Kantone', big: `CHF ${fmtInt(Math.round(KK.ch1))}`,
     text: `kosten Pflegeheime und Spitex die Gemeinden ${KK.y1} pro Einwohnerin und Einwohner in der Schweiz – ${KK.y0} waren es CHF ${fmtInt(Math.round(KK.ch0))}. Die Kantone laufen um die Wette: Wer liegt vorne, wer holt auf? Alle zehn Jahre hält das Rennen an und zeigt, wie stark jeder Kanton in den letzten zehn Jahren zugelegt hat. Die rote Linie ist die Schweiz.`,
     extra: kostenExtra, src: KK.src, thema: 'inanspruchnahme', q: 'plaetze', cap: `Pflegekosten der Gemeinden pro Einwohner/in nach Kanton, ${KK.y0}–${KK.y1}`, steps: kostenSteps(), ctl: {} } : null;
   if (kostCh) kostCh.map = (m, t, alive) => kostenChapter(m, t, alive, { scope: document.getElementById('story'), ctl: kostCh.ctl, initStep: () => kostCh.s || 0 });
   const FI = fwIntro();
-  const fwCh = { id: 'feuer', title: 'Feuerwerk der Regionen', big: FI.big, text: FI.text, extra: fwExtra,
+  const fwCh = { id: 'feuer', tid: 'feuerwerk-der-regionen', title: 'Feuerwerk der Regionen', big: FI.big, text: FI.text, extra: fwExtra,
     src: `BFS STATPOP; BAG / SOMED und Spitex-Statistik ${M.jahr} (Heim am Wohnort und Spitex regional verteilt wie im GAP-Planungstool)`,
     thema: 'alter', q: 'entwicklung', cap: 'Von der Schweiz zur Gemeinde: jede Ebene streut weiter', steps: fwSteps(), ctl: {} };
   fwCh.map = (m, t, alive) => fwChapter(m, t, alive, { scope: document.getElementById('story'), ctl: fwCh.ctl, initStep: () => fwCh.s || 0 });
   const chapters = [
-    { n: 'Story 1', title: 'Älter werden', big: `${plusMinus(ch('g80'))} %`, text: `So stark ist die Zahl der Menschen ab 80 Jahren in der Schweiz von ${y0} bis ${y1} gewachsen. Der Anteil der Menschen ab 65 beträgt heute ${fmt(ch('a65'), 'a65')} %. Die Karte zeigt den Anteil der über 80-Jährigen in jeder Gemeinde.`,
+    { n: 'Story 1', tid: 'aelter-werden', title: 'Älter werden', big: `${plusMinus(ch('g80'))} %`, text: `So stark ist die Zahl der Menschen ab 80 Jahren in der Schweiz von ${y0} bis ${y1} gewachsen. Der Anteil der Menschen ab 65 beträgt heute ${fmt(ch('a65'), 'a65')} %. Die Karte zeigt den Anteil der über 80-Jährigen in jeder Gemeinde.`,
       src: `BFS STATPOP ${y0}–${y1}`, map: (m, t) => colourBy(m, 'a80', 'gde', t), thema: 'alter', q: 'entwicklung', cap: `Anteil der Menschen ab 80 Jahren, ${y1}` },
     ageCh,
     tagCh,
     alCh,
-    { n: 'Story 3', title: 'Pflege im Heim', big: fmt(ch('aph_pl80'), 'aph_pl80'), text: `Langzeitplätze in Alters- und Pflegeheimen gibt es in der Schweiz pro 1000 Menschen ab 80. Die Kantone unterscheiden sich stark. Die Punkte zeigen die Heime an ihrem Standort (Grösse = Plätze) – Heime versorgen auch die Nachbargemeinden.`,
+    { n: 'Story 3', tid: 'pflege-im-heim', title: 'Pflege im Heim', big: fmt(ch('aph_pl80'), 'aph_pl80'), text: `Langzeitplätze in Alters- und Pflegeheimen gibt es in der Schweiz pro 1000 Menschen ab 80. Die Kantone unterscheiden sich stark. Die Punkte zeigen die Heime an ihrem Standort (Grösse = Plätze) – Heime versorgen auch die Nachbargemeinden.`,
       src: `BAG / SOMED ${M.jahr}`, map: (m, t, alive) => { const l = colourBy(m, 'aph_pl80', 'kt', t); heimPoints(m, alive); return l; }, thema: 'inanspruchnahme', q: 'plaetze', cap: 'Pflegeheimplätze pro 1000 Menschen ab 80, nach Kanton' },
     besaCh,
     mobCh,
     (() => { const H = M.heime; const far = region(H.max_gde);
-      return { n: '', title: 'Heime in der Nähe', big: `${fmt(H.anteil_5km, { dec: 1 })} %`,
+      return { n: '', tid: 'heime-in-der-naehe', title: 'Heime in der Nähe', big: `${fmt(H.anteil_5km, { dec: 1 })} %`,
         text: `der Menschen ab 80 leben in einer Gemeinde, deren Mitte höchstens 5 km vom nächsten Alters- und Pflegeheim entfernt ist. Jeder Punkt ist eines der ${fmtInt(H.heime)} Heime – je grösser, desto mehr Plätze. In ${H.far_gde} Gemeinden sind es mehr als 10 km, am weitesten in ${esc(far ? far.n : '')} (${fmt(H.max_km, { dec: 0 })} km).`,
         src: `BAG / SOMED ${M.jahr} · Standorte: geo.admin.ch (Adressen 2023)`, map: (m, t, alive) => colourHeime(m, t, alive),
         thema: 'inanspruchnahme', q: 'plaetze', cap: 'Alters- und Pflegeheime und Distanz der Gemeinden zum nächsten Heim' }; })(),
     (() => { const P = M.spitaeler;
-      return { n: '', title: 'Spitäler', big: `${fmt(P.faelle / 1e6, { dec: 1 })} Mio.`,
+      return { n: '', tid: 'spitaeler', title: 'Spitäler', big: `${fmt(P.faelle / 1e6, { dec: 1 })} Mio.`,
         text: `stationäre Fälle haben die ${fmtInt(P.spitaeler)} Spitäler der Schweiz ${M.jahr} behandelt – die Hälfte davon nur ${P.haelfte} Spitäler, allen voran ${esc(P.groesstes)} mit ${fmtInt(P.groesstes_faelle)} Fällen. Die Fläche jeder Blase entspricht den Fällen eines Spitals, die Farbe dem Spitaltyp.`,
         src: `BAG, Kennzahlen der Schweizer Spitäler ${M.jahr} · Standorte: geo.admin.ch (Adressen 2023)`, map: (m, t, alive) => colourSpitaeler(m, t, alive),
         ext: M.sources.kzp.url, extLabel: 'Kennzahlen der Spitäler (BAG)', cap: `Spitäler ${M.jahr} – Blasengrösse: stationäre Fälle pro Jahr` }; })(),
-    { n: 'Story 4', title: 'Pflege zu Hause', big: fmt(ch('spx_kl65'), 'spx_kl65'), text: `von 1000 Menschen ab 65 erhalten Leistungen der Spitex. Die Spitex ist für viele die erste Unterstützung, damit sie zu Hause bleiben können. Die Karte zeigt die Kantone.`,
+    { n: 'Story 4', tid: 'pflege-zu-hause', title: 'Pflege zu Hause', big: fmt(ch('spx_kl65'), 'spx_kl65'), text: `von 1000 Menschen ab 65 erhalten Leistungen der Spitex. Die Spitex ist für viele die erste Unterstützung, damit sie zu Hause bleiben können. Die Karte zeigt die Kantone.`,
       src: `BAG / Spitex-Statistik ${M.jahr}`, map: (m, t) => colourBy(m, 'spx_kl65', 'kt', t), thema: 'inanspruchnahme', q: 'spitex', cap: 'Spitex-Klientinnen und -Klienten pro 1000 Menschen ab 65, nach Kanton' },
     (() => { const X = M.spitex;
-      return { n: '', title: 'Spitex vor Ort', big: `${fmt(X.privat1, { dec: 0 })} %`,
+      return { n: '', tid: 'spitex-vor-ort', title: 'Spitex vor Ort', big: `${fmt(X.privat1, { dec: 0 })} %`,
         text: `der Spitex-Klientinnen und -Klienten werden ${M.jahr} von privaten, gewinnorientierten Organisationen betreut – ${X.y0} waren es ${fmt(X.privat0, { dec: 0 })} %. Die gemeinnützigen Spitex betreuen noch ${fmt(X.gemein1, { dec: 0 })} % (${X.y0}: ${fmt(X.gemein0, { dec: 0 })} %). Jede Blase ist eine Organisation, ihre Fläche entspricht den Klientinnen und Klienten.`,
         src: `BAG, Kennzahlen Krankenpflege und Hilfe zu Hause ${X.y0}–${M.jahr} · Standorte: geo.admin.ch (Adressen 2023)`, map: (m, t, alive) => colourSpitex(m, t, alive),
         thema: 'inanspruchnahme', q: 'spitex', cap: `Spitex-Organisationen ${M.jahr} – Blasengrösse: Klientinnen und Klienten` }; })(),
-    { n: 'Story 5', title: 'Blick nach vorn', big: `${fmtInt(Math.round(M.prog_ch.mittel.b80['2040'] / 1000) * 1000)}`,
+    { n: 'Story 5', tid: 'blick-nach-vorn', title: 'Blick nach vorn', big: `${fmtInt(Math.round(M.prog_ch.mittel.b80['2040'] / 1000) * 1000)}`,
       text: `Menschen ab 80 werden 2040 in der Schweiz leben – gemäss BFS-Referenzszenario (mittel), heute sind es ${fmtInt(Math.round(M.prog_ch.mittel.b80['2024'] / 1000) * 1000)}. Die Karte zeigt die erwartete Zunahme bis 2040 in jeder Gemeinde. Jede Prognose nennt ihr Modell und ihre Variante.`,
       src: 'BFS-Szenarien 2025–2055, regionalisiert (HSLU)', map: (m, t, alive) => colourProg(m, 'p_b80', 2040, 'Zunahme 80+ 2024–2040', t, alive),
       thema: 'alter', q: 'zukunft80', cap: 'Zunahme der Menschen ab 80 bis 2040, BFS mittel (in %)' },
@@ -439,7 +439,7 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
     const c = chapters[k], n = (c.steps?.length || 0) + 1;
     cur = { key, k, st, id: storyId(c), t0: performance.now(), counted: false };
     dwellT = setTimeout(() => { if (cur.key !== key) return; cur.counted = true; cur.t0 = performance.now() - 1500;
-      pageview(`/stories/${storyId(c)}/${st + 1}`, `Story ${k + 1} · ${c.title} · Schritt ${st + 1}/${n}`); }, 1500);
+      pageview(`/stories/${storyId(c)}/${st + 1}`, `Story «${c.title}» · Schritt ${st + 1}/${n}`); }, 1500);
   };
   const onHide = () => { if (document.visibilityState === 'hidden') endDwell(); };
   document.addEventListener('visibilitychange', onHide);
@@ -467,12 +467,12 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
     stopHub(); hubMode = m; setPrefs({ hubMode: m });
     stage.className = `hub-stage mode-${m}`;
     main().querySelectorAll('.hub-mode').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hm === m)));
-    stopHub = storyHub(stage, chapters, (k) => { track('story_open', { story: storyId(chapters[k]), nr: k + 1, via: 'hub', ansicht: hubMode }); toStory(k); }, { mode: m });
+    stopHub = storyHub(stage, chapters, (k) => { track('story_open', { story: storyId(chapters[k]), titel: chapters[k].title, via: 'hub', ansicht: hubMode }); toStory(k); }, { mode: m });
   };
   main().querySelectorAll('.hub-mode').forEach((b) => b.addEventListener('click', () => { if (b.dataset.hm !== hubMode) showHub(b.dataset.hm); }));
   showHub(hubMode);
   cleanup.push(() => stopHub());
-  if (k0 >= 0 && chapters[k0]) track('story_open', { story: storyId(chapters[k0]), nr: k0 + 1, via: openVia || 'link' });
+  if (k0 >= 0 && chapters[k0]) track('story_open', { story: storyId(chapters[k0]), titel: chapters[k0].title, via: openVia || 'link' });
   openVia = null;
   if (k0 >= 0) setTimeout(() => toStory(k0, false), 300);   // #/stories/N: after the router's own scroll
   else window.scrollTo(0, 0);

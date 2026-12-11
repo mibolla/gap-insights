@@ -1,10 +1,10 @@
 // Ausblick (forecasts): declared models, variant/year selection, fan chart, forecast cards, overview page.
-import { S, region, parents, shortName, regionLabel, fmtInt, fmt, prefs, setPrefs, detail, dataUrl, srcLink, compareWord, groupMembers, isPro } from './store.js?v=20261211215914';
-import { whyHTML, lean } from './context.js?v=20261211215914';
-import { attachMap } from './kpimap.js?v=20261211215914';
-import { plot, baseLayout, COLORS as C, rnd, scrollRows, stairs, inkWord } from './cards.js?v=20261211215914';
-import { exportItems, exportMenu, FORMATS } from './export.js?v=20261211215914';
-import { esc } from './ui.js?v=20261211215914';
+import { S, region, parents, shortName, regionLabel, fmtInt, fmt, prefs, setPrefs, detail, dataUrl, srcLink, compareWord, groupMembers, isPro } from './store.js?v=20261211220239';
+import { whyHTML, lean } from './context.js?v=20261211220239';
+import { attachMap } from './kpimap.js?v=20261211220239';
+import { plot, baseLayout, COLORS as C, rnd, scrollRows, stairs, inkWord } from './cards.js?v=20261211220239';
+import { exportItems, exportMenu, FORMATS } from './export.js?v=20261211220239';
+import { esc } from './ui.js?v=20261211220239';
 
 let PV = null;
 export async function loadProg() {

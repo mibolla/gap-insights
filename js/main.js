@@ -1,13 +1,13 @@
 // Boot, router and top bar.
-import { S, loadAll, isPro, setMode, applyMode } from './store.js?v=20261211215914';
-import { chartTheme } from './cards.js?v=20261211215914';
-import * as landing from './landing.js?v=20261211215914';
-import * as gemeinde from './gemeinde.js?v=20261211215914';
-import * as frage from './frage.js?v=20261211215914';
-import * as pages from './pages.js?v=20261211215914';
-import { omnibox } from './search.js?v=20261211215914';
-import { main } from './ui.js?v=20261211215914';
-import { initTracking, pageview, track, takeVia, setVia } from './track.js?v=20261211215914';
+import { S, loadAll, isPro, setMode, applyMode } from './store.js?v=20261211220239';
+import { chartTheme } from './cards.js?v=20261211220239';
+import * as landing from './landing.js?v=20261211220239';
+import * as gemeinde from './gemeinde.js?v=20261211220239';
+import * as frage from './frage.js?v=20261211220239';
+import * as pages from './pages.js?v=20261211220239';
+import { omnibox } from './search.js?v=20261211220239';
+import { main } from './ui.js?v=20261211220239';
+import { initTracking, pageview, track, takeVia, setVia } from './track.js?v=20261211220239';
 
 /** Basis | Experte switch in the top bar: theme, chart colours, then the current view is drawn again */
 function wireMode() {
@@ -41,7 +41,7 @@ async function route(silent = false) {
     else landing.render();
     document.title = titleFor(p0, p1);
     if (!silent) {
-      pageview();
+      pageview(p0 === 'stories' ? '/stories' : undefined);   // #/stories/<n>: the position is not a name
       const r = p0 === 'gemeinde' ? S.byId.get(p1) : null;
       if (r) track('gemeinde_view', { id: r.id, name: r.n, ebene: r.e, kt: r.kt, via: takeVia() });
       else takeVia();
