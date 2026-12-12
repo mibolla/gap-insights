@@ -1,22 +1,27 @@
 // Boot, router and top bar.
-import { S, loadAll, isPro, setMode, applyMode } from './store.js?v=20261211220239';
-import { chartTheme } from './cards.js?v=20261211220239';
-import * as landing from './landing.js?v=20261211220239';
-import * as gemeinde from './gemeinde.js?v=20261211220239';
-import * as frage from './frage.js?v=20261211220239';
-import * as pages from './pages.js?v=20261211220239';
-import { omnibox } from './search.js?v=20261211220239';
-import { main } from './ui.js?v=20261211220239';
-import { initTracking, pageview, track, takeVia, setVia } from './track.js?v=20261211220239';
+import { S, loadAll, isPro, setMode, applyMode } from './store.js?v=20261212090028';
+import { chartTheme } from './cards.js?v=20261212090028';
+import * as landing from './landing.js?v=20261212090028';
+import * as gemeinde from './gemeinde.js?v=20261212090028';
+import * as frage from './frage.js?v=20261212090028';
+import * as pages from './pages.js?v=20261212090028';
+import { omnibox } from './search.js?v=20261212090028';
+import { main } from './ui.js?v=20261212090028';
+import { initTracking, pageview, track, takeVia, setVia, identify } from './track.js?v=20261212090028';
 
 /** Basis | Experte switch in the top bar: theme, chart colours, then the current view is drawn again */
 function wireMode() {
   const sw = document.getElementById('modeSw');
   const show = () => { applyMode(); chartTheme(isPro()); sw.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.m === 'pro') === isPro()))); };
   sw.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b && (b.dataset.m === 'pro') !== isPro()) setMode(b.dataset.m === 'pro'); });
-  document.addEventListener('mode', async (ev) => { show(); track(ev.detail ? 'modus_experte' : 'modus_basis', { seite: location.hash || '#/' }); const y = window.scrollY; await route(true); window.scrollTo(0, y); });
+  document.addEventListener('mode', async (ev) => { show(); track(ev.detail ? 'modus_experte' : 'modus_basis'); identify({ modus: ev.detail ? 'experte' : 'basis' }); const y = window.scrollY; await route(true); window.scrollTo(0, y); });
   show();
 }
+
+// where a link to a region page sits: the entry point reported as «via» with gemeinde_view (first match wins)
+const VIA = [['.crumbs, .lvl-seg', 'ebene'], ['.near, [data-near], .nr-list', 'nachbar'], ['.gcards, .own-body', 'eigene_auswahl'],
+  ['.km-pop', 'kennzahlen_karte'], ['.story-card, #story', 'story'], ['.examples, .ch-chips', 'beispiel'], ['.actions', 'karte'],
+  ['.zt', 'zeitachse'], ['.tile, .aus-head', 'ausblick'], ['.page', 'seite']];
 
 async function route(silent = false) {
   const parts = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean);
@@ -42,8 +47,10 @@ async function route(silent = false) {
     document.title = titleFor(p0, p1);
     if (!silent) {
       pageview(p0 === 'stories' ? '/stories' : undefined);   // #/stories/<n>: the position is not a name
-      const r = p0 === 'gemeinde' ? S.byId.get(p1) : null;
-      if (r) track('gemeinde_view', { id: r.id, name: r.n, ebene: r.e, kt: r.kt, via: takeVia() });
+      // a region counts once per visit of its main page; topic, indicator, Rückblick and Ausblick pages are indikator_view
+      const r = p0 === 'gemeinde' || p0 === 'ausblick' ? S.byId.get(p1 || 'CH') : null;
+      if (r && p0 === 'gemeinde' && !p2) track('gemeinde_view', { id: r.id, name: r.n, ebene: r.e, kt: r.kt, via: takeVia() });
+      else if (r) track('indikator_view', { id: r.id, name: r.n, ebene: r.e, thema: p0 === 'ausblick' ? 'ausblick' : p2, ind: p3, via: takeVia() });
       else takeVia();
     }
   } catch (e) {
@@ -84,14 +91,16 @@ window.addEventListener('click', (ev) => {
   document.getElementById('footYear').textContent = S.meta.jahr;
   omnibox(document.getElementById('topSearchSlot'), { id: 'omniTop', compact: true });
   wireMode();
-  initTracking();
+  initTracking({ modus: isPro() ? 'experte' : 'basis', bewegung: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduziert' : 'normal' });
   // clicks worth counting, in one place: story controls, story exports, «Und bei uns?», links leaving the app
   document.addEventListener('click', (ev) => {
-    const b = ev.target.closest('[data-kr],[data-fw],[data-us],a[download],a[target="_blank"]'); if (!b) return;
+    const nav = ev.target.closest('a[href^="#/gemeinde/"], a[href^="#/ausblick/"]');
+    if (nav) setVia(VIA.find(([sel]) => nav.closest(sel))?.[1] || 'link');
+    const b = ev.target.closest('[data-kr],[data-fw],[data-us],a[data-export],a[target="_blank"]'); if (!b) return;
     const card = b.closest('.story-card'), story = card ? card.querySelector('h3')?.textContent : undefined;
-    if (b.matches('a[download]')) track(/experte/i.test(b.getAttribute('href')) ? 'export_experte' : 'export_basis', { datei: b.getAttribute('href') });
+    if (b.dataset.export) track(`export_story_${b.dataset.export}`);
     else if (b.matches('a[target="_blank"]')) { try { track('outbound', { host: new URL(b.href).hostname }); } catch (e) { /* no URL */ } }
-    else if (b.dataset.us) { setVia('story'); track('und_bei_uns', { frage: b.dataset.us, story }); }
+    else if (b.dataset.us) { setVia('und_bei_uns'); track('und_bei_uns', { frage: b.dataset.us, story }); }
     else if (b.tagName === 'BUTTON') track('story_control', { story, aktion: b.dataset.kr || b.dataset.fw });
   }, true);
   window.addEventListener('hashchange', () => route());

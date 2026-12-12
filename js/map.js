@@ -1,5 +1,6 @@
 // Swiss map: Gemeinden as SVG paths (LV95 projected to a 1000 px wide box), zoom and pan with d3.zoom.
-import { S, region, fmtInt } from './store.js?v=20261211220239';
+import { setVia } from './track.js?v=20261212090028';
+import { S, region, fmtInt } from './store.js?v=20261212090028';
 
 const NS = 'http://www.w3.org/2000/svg';
 const RAMP = ['var(--r0)', 'var(--r1)', 'var(--r2)', 'var(--r3)', 'var(--r4)'];
@@ -82,6 +83,7 @@ export function createMap(container, { onClick, tip = defaultTip, interactive = 
     if (downAt && Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) > 5) return; // was a drag
     const id = pick(ev);
     if (id && onClick) {
+      setVia('karte');
       const box = container.getBoundingClientRect();
       onClick(id, { x: ev.clientX - box.left, y: ev.clientY - box.top });
     }

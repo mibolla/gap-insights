@@ -1,7 +1,8 @@
 // Export of charts and their numbers: PNG, PDF, PowerPoint, Excel, CSV.
-import { lightFigure } from './cards.js?v=20261211220239';
+import { track } from './track.js?v=20261212090028';
+import { lightFigure } from './cards.js?v=20261212090028';
 // Libraries are loaded only when the user exports (keeps the app fast).
-import { toast, esc } from './ui.js?v=20261211220239';
+import { toast, esc } from './ui.js?v=20261212090028';
 
 const LIBS = {
   xlsx: { url: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', global: 'XLSX' },
@@ -64,6 +65,7 @@ const imgSize = (dataUrl) => new Promise((res) => { const i = new Image(); i.onl
 
 /** one export item: {title, sentence(html), source, div (Plotly, optional), table {columns, rows}} */
 export async function exportItems(format, items, { name } = {}) {
+  track('download', { format, objekte: items?.length });
   items = items.filter(Boolean);
   if (!items.length) { toast('Nichts zu exportieren.'); return; }
   const base = fileName(name || items[0].title);

@@ -1,9 +1,9 @@
 // Gemeindebericht: options dialog and assembly of a self-contained HTML report (inline CSS + SVG, no scripts needed).
-import { S, region, detail, fmtInt, fmt, setPrefs, prefs, wappen, groupMembers, groupLabelFor, shortName } from './store.js?v=20261211220239';
-import { loadProg, roundProg } from './prog.js?v=20261211220239';
-import { esc, toast } from './ui.js?v=20261211220239';
-import * as story from './report_story.js?v=20261211220239';
-import { locatorKanton, locatorCH } from './report_svg.js?v=20261211220239';
+import { S, region, detail, fmtInt, fmt, setPrefs, prefs, wappen, groupMembers, groupLabelFor, shortName } from './store.js?v=20261212090028';
+import { loadProg, roundProg } from './prog.js?v=20261212090028';
+import { esc, toast } from './ui.js?v=20261212090028';
+import * as story from './report_story.js?v=20261212090028';
+import { locatorKanton, locatorCH } from './report_svg.js?v=20261212090028';
 
 const FN = { blick: story.blick, bevoelkerung: story.bevoelkerung, entwicklung: story.entwicklung, wohnen: story.wohnen,
   versorgung: story.versorgung, ausblick: story.ausblick, vergleich: story.vergleich, planung: story.planung };

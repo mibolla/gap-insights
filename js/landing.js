@@ -1,10 +1,10 @@
 // Landing page: hero (search, rotating facts, map), scroll story, choice of entry, compact sources.
-import { pageview, track } from './track.js?v=20261211220239';
+import { pageview, track, setVia } from './track.js?v=20261212090028';
 // statistics: stable story IDs (independent of the order) and where a story was opened from
-const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ä/g, 'ae').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = (t) => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const storyId = (c) => c.tid || slug(c.title);   // fixed name per story (tid), independent of the order
 let openVia = null;
-import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261211220239';
+import { S, val, region, detail, fmtInt, fmt, fmtUnit, quantiles, classOf, plusMinus, prefs, setPrefs, dataUrl, regionLabel, wappen } from './store.js?v=20261212090028';
 
 /** a clicked Gemeinde → the region of the preferred level («Ebene» in the top bar) */
 const toLevel = (id) => {
@@ -12,17 +12,17 @@ const toLevel = (id) => {
   if (!r || r.e !== 'GDE' || e === 'GDE') return id;
   return e === 'BEZ' ? r.bez : e === 'KT' ? `KT:${r.kt}` : 'CH';
 };
-import { createMap, legendHTML, reduced } from './map.js?v=20261211220239';
-import { omnibox } from './search.js?v=20261211220239';
-import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261211220239';
-import { alleinChapter, alleinSteps } from './allein.js?v=20261211220239';
-import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261211220239';
-import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261211220239';
-import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261211220239';
-import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261211220239';
-import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261211220239';
-import { esc, main } from './ui.js?v=20261211220239';
-import { loadProg, pval, roundProg } from './prog.js?v=20261211220239';
+import { createMap, legendHTML, reduced } from './map.js?v=20261212090028';
+import { omnibox } from './search.js?v=20261212090028';
+import { tagpflegeChapter, tagpflegeSteps } from './tagpflege.js?v=20261212090028';
+import { alleinChapter, alleinSteps } from './allein.js?v=20261212090028';
+import { besaChapter, besaSteps, besaExtra } from './besa.js?v=20261212090028';
+import { flowsChapter, flowsSteps, flowsExtra } from './flows.js?v=20261212090028';
+import { kostenChapter, kostenExtra, kostenSteps } from './kosten.js?v=20261212090028';
+import { fwChapter, fwExtra, fwSteps, fwIntro } from './feuerwerk.js?v=20261212090028';
+import { storyHub, HUB_GROUPS, HUB_MODES } from './hub.js?v=20261212090028';
+import { esc, main } from './ui.js?v=20261212090028';
+import { loadProg, pval, roundProg } from './prog.js?v=20261212090028';
 
 let cleanup = [];
 export function teardown() { cleanup.forEach((f) => f()); cleanup = []; }
@@ -146,8 +146,8 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
   const EXP = window.GAP_EXPORT || null;
   if (EXP && EXP.level === 'basis') chapters.forEach((c) => { delete c.steps; });   // Basis: the first card of every story only
   const expBtns = EXP ? '' : `<div class="story-export"><span class="small muted">Als HTML exportieren:</span>
-      <a class="btn small" href="stories/GAP-Insights_Stories_Basis.html" download title="Eine Karte pro Story">Basis</a>
-      <a class="btn small" href="stories/GAP-Insights_Stories_Experte.html" download title="Alle Schritte mit Details, Tabellen und Rennen">Experte</a></div>`;
+      <a class="btn small" href="stories/GAP-Insights_Stories_Basis.html" data-export="basis" download title="Eine Karte pro Story">Basis</a>
+      <a class="btn small" href="stories/GAP-Insights_Stories_Experte.html" data-export="experte" download title="Alle Schritte mit Details, Tabellen und Rennen">Experte</a></div>`;
   const storySec = `  <section class="story wrap" id="story" aria-labelledby="storyTitle">
     <div class="story-head"><div><span class="eyebrow">Was die Daten zeigen</span><h2 id="storyTitle">Die Stories der Reihe nach</h2></div>
       ${EXP ? '' : '<a class="btn small" href="#/">Zur Startseite →</a>'}</div>${expBtns}
@@ -402,7 +402,7 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
   // ---- scroll story: sticky map recoloured per chapter
   let storyTip = null;                                    // tooltip of the active chapter (shows its indicator)
   let dead = false; cleanup.push(() => { dead = true; });  // stops chapter animations when leaving the page
-  const smap = createMap(document.getElementById('storyMap'), { onClick: (id) => { if (!EXP) location.hash = `#/gemeinde/${toLevel(id)}`; },
+  const smap = createMap(document.getElementById('storyMap'), { onClick: (id) => { if (!EXP) { setVia('story_karte'); location.hash = `#/gemeinde/${toLevel(id)}`; } },
     tip: (id) => (storyTip ? storyTip(id) : '') });
   const sLeg = document.getElementById('storyLegend'); const sCap = document.getElementById('storyCap');
   const dots = main().querySelectorAll('.story-dots span'); const cards = main().querySelectorAll('.story-card');
@@ -426,8 +426,9 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
     const c = chapters[k]; c.s = st; c.ctl?.go?.(st);
     stepSeen(k, st);
   };
-  // a step counts as read after 1.5 s in the middle of the screen (fast scrolling past does not count);
+  // a step counts as read after 3 s in the middle of the screen (fast scrolling past does not count);
   // when it is left, the time spent on it is reported (reading vs. skimming)
+  const DWELL = 3000, completed = new Set();      // a step counts as read after 3 s; a story is complete when its last step is read
   let cur = { key: '' }, dwellT = 0;
   const endDwell = () => {
     if (cur.counted) track('story_dwell', { story: cur.id, schritt: cur.st + 1, sekunden: Math.round((performance.now() - cur.t0) / 1000) });
@@ -438,8 +439,9 @@ export function render(page = 'home', storyArg = null) {   // page: 'home' (hero
     endDwell(); clearTimeout(dwellT);
     const c = chapters[k], n = (c.steps?.length || 0) + 1;
     cur = { key, k, st, id: storyId(c), t0: performance.now(), counted: false };
-    dwellT = setTimeout(() => { if (cur.key !== key) return; cur.counted = true; cur.t0 = performance.now() - 1500;
-      pageview(`/stories/${storyId(c)}/${st + 1}`, `Story «${c.title}» · Schritt ${st + 1}/${n}`); }, 1500);
+    dwellT = setTimeout(() => { if (cur.key !== key) return; cur.counted = true; cur.t0 = performance.now() - DWELL;
+      pageview(`/stories/${storyId(c)}/${st + 1}`, `Story «${c.title}» · Schritt ${st + 1}/${n}`);
+      if (st + 1 === n && !completed.has(cur.id)) { completed.add(cur.id); track('story_complete', { story: cur.id, schritte: n }); } }, DWELL);
   };
   const onHide = () => { if (document.visibilityState === 'hidden') endDwell(); };
   document.addEventListener('visibilitychange', onHide);
